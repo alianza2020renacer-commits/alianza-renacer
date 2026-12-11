@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Alianza Renacer · Sistema interno</title>
+<style>
+  :root {
+    --fondo: #f5f6f8; --tarjeta: #ffffff; --texto: #1c2430; --suave: #5c6675;
+    --borde: #dfe3e8; --primario: #1f3a5f; --primario-texto: #ffffff;
+    --ok: #1d7a46; --aviso: #b26a00; --error: #b3261e; --radio: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #12171e; --tarjeta: #1b222c; --texto: #e8ecf1; --suave: #9aa5b4;
+      --borde: #2c3542; --primario: #5b8bd0; --primario-texto: #0e141b;
+      --ok: #5fcf8f; --aviso: #e0a24a; --error: #f08a84;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  [hidden] { display: none !important; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  .contenedor { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+  /* Login */
+  #pantalla-login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .caja-login {
+    width: 100%; max-width: 380px; background: var(--tarjeta); border: 1px solid var(--borde);
+    border-radius: 16px; padding: 28px 22px; text-align: center;
+  }
+  .caja-login h1 { font-size: 1.4rem; margin-bottom: 4px; }
+  .caja-login p { color: var(--suave); margin: 6px 0 20px; }
+  #boton-google { display: flex; justify-content: center; min-height: 44px; }
+  .mensaje { margin-top: 16px; padding: 10px 12px; border-radius: 8px; font-size: .95rem; text-align: left; }
+  .mensaje.error { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error); }
+  .mensaje.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+
+  /* Cabecera */
+  header.barra {
+    position: sticky; top: 0; z-index: 5; background: var(--tarjeta); border-bottom: 1px solid var(--borde);
+    padding-top: env(safe-area-inset-top);
+  }
+  .barra .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; max-width: 960px; margin: 0 auto; }
+  .marca { font-weight: 700; color: var(--primario); }
+  .usuario { font-size: .85rem; color: var(--suave); text-align: right; }
+  nav.pestanas { display: flex; gap: 6px; padding: 0 16px 10px; max-width: 960px; margin: 0 auto; overflow-x: auto; }
+
+  button, select, input {
+    font: inherit; color: var(--texto); background: var(--tarjeta);
+    border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; min-height: 44px;
+  }
+  button { cursor: pointer; }
+  button.primario { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); font-weight: 600; }
+  button.peligro { color: var(--error); border-color: var(--error); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  nav.pestanas button { border-radius: 999px; white-space: nowrap; }
+  nav.pestanas button[aria-current="true"] { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+
+  /* Tarjetas */
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; margin-bottom: 14px; }
+  .tarjeta h2 { font-size: 1.1rem; margin-bottom: 12px; }
+  .formulario { display: grid; gap: 10px; }
+  .formulario label { display: grid; gap: 4px; font-size: .9rem; color: var(--suave); }
+  .lista { display: grid; gap: 12px; }
+  .usuario-tarjeta { display: grid; gap: 10px; }
+  .usuario-cabecera { display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; }
+  .usuario-nombre { font-weight: 600; }
+  .correo { color: var(--suave); font-size: .9rem; word-break: break-all; }
+  .etiqueta { display: inline-block; font-size: .78rem; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; }
+  .etiqueta.activo { color: var(--ok); }
+  .etiqueta.suspendido { color: var(--aviso); }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+  .acciones select { flex: 1 1 180px; }
+  .meta { font-size: .8rem; color: var(--suave); }
+  .vacio { color: var(--suave); }
+
+  @media (min-width: 768px) {
+    .formulario { grid-template-columns: 1fr 1fr 1fr auto; align-items: end; }
+    .usuario-tarjeta { grid-template-columns: 1.4fr 1fr auto; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ CONFIGURACIÓN: SUSTITUYE LOS DOS VALORES ============ -->
+<script>
+  const CONFIG = {
+    CLIENT_ID: 'PEGA_AQUI_EL_CLIENT_ID',
+    API_URL:   'PEGA_AQUI_LA_URL_DEL_SCRIPT'
+  };
+</script>
+<!-- ================================================================== -->
+
+<!-- Pantalla de acceso -->
+<main id="pantalla-login">
+  <div class="caja-login">
+    <h1>Alianza Renacer</h1>
+    <p>Sistema interno de alabanza.<br>Acceso solo para cuentas autorizadas.</p>
+    <div id="boton-google" aria-label="Iniciar sesión con Google"></div>
+    <div id="mensaje-login" class="mensaje" hidden role="alert"></div>
+  </div>
+</main>
+
+<!-- Aplicación -->
+<div id="pantalla-app" hidden>
+  <header class="barra">
+    <div class="fila">
+      <span class="marca">Alianza Renacer</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="usuario"><div id="usuario-nombre"></div><div id="usuario-rol"></div></div>
+        <button id="boton-salir" type="button">Salir</button>
+      </div>
+    </div>
+    <nav class="pestanas" id="pestanas" aria-label="Secciones"></nav>
+  </header>
+
+  <div class="contenedor">
+    <div id="mensaje-app" class="mensaje" hidden role="status"></div>
+
+    <section id="vista-inicio">
+      <div class="tarjeta">
+        <h2 id="saludo"></h2>
+        <p style="margin:0;color:var(--suave)">Has iniciado sesión correctamente. Los demás módulos (letras, charts, presencia, repertorios) se irán activando en las siguientes fases.</p>
+      </div>
+    </section>
+
+    <section id="vista-admins" hidden>
+      <div class="tarjeta">
+        <h2>Añadir administrador</h2>
+        <div class="formulario">
+          <label>Correo de Google<input id="nuevo-correo" type="email" inputmode="email" autocomplete="off" placeholder="nombre@gmail.com"></label>
+          <label>Nombre<input id="nuevo-nombre" type="text" maxlength="80" autocomplete="off" placeholder="Nombre y apellido"></label>
+          <label>Rol<select id="nuevo-rol"></select></label>
+          <button id="boton-crear" class="primario" type="button">Añadir</button>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h2>Administradores</h2>
+        <div id="lista-admins" class="lista"><span class="vacio">Cargando…</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Utilidades ----------
+  const $ = (id) => document.getElementById(id);
+  const CLAVE_TOKEN = 'ar_token';
+  const estado = { token: null, usuario: null, roles: [] };
+
+  function crear(etiqueta, atributos, hijos) {
+    const e = document.createElement(etiqueta);
+    Object.keys(atributos || {}).forEach(function (k) {
+      if (k === 'texto') e.textContent = atributos[k];
+      else if (k === 'clase') e.className = atributos[k];
+      else if (k.indexOf('on') === 0) e.addEventListener(k.substring(2), atributos[k]);
+      else e.setAttribute(k, atributos[k]);
+    });
+    (hijos || []).forEach(function (h) { if (h) e.appendChild(h); });
+    return e;
+  }
+
+  function mostrarMensaje(id, texto, tipo) {
+    const m = $(id);
+    m.textContent = texto;
+    m.className = 'mensaje ' + (tipo || 'ok');
+    m.hidden = !texto;
+  }
+  const mensajeApp = (t, tipo) => mostrarMensaje('mensaje-app', t, tipo);
+
+  function formatearFecha(v) {
+    if (!v) return 'nunca';
+    const d = new Date(v);
+    return isNaN(d) ? '—' : d.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  function leerCaducidad(token) {
+    try {
+      const carga = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return carga.exp * 1000;
+    } catch (e) { return 0; }
+  }
+
+  // ---------- Comunicación con el servidor ----------
+  async function api(accion, datos) {
+    let respuesta;
+    try {
+      respuesta = await fetch(CONFIG.API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita bloqueos CORS
+        body: JSON.stringify({ token: estado.token, accion: accion, datos: datos || {} }),
+        redirect: 'follow'
+      });
+    } catch (e) {
+      throw { codigo: 'RED', mensaje: 'No se pudo conectar con el servidor. Revisa tu conexión.' };
+    }
+    let json;
+    try { json = await respuesta.json(); }
+    catch (e) { throw { codigo: 'RESPUESTA', mensaje: 'Respuesta inesperada del servidor. Revisa la URL del script.' }; }
+    if (!json.ok) {
+      if (json.codigo === 'TOKEN_INVALIDO') cerrarSesion('Tu sesión ha caducado. Inicia sesión de nuevo.');
+      throw json;
+    }
+    return json.datos;
+  }
+
+  // ---------- Inicio de sesión ----------
+  function configuracionCompleta() {
+    return CONFIG.CLIENT_ID.indexOf('PEGA_AQUI') === -1 && CONFIG.API_URL.indexOf('PEGA_AQUI') === -1;
+  }
+
+  function prepararGoogle() {
+    if (!configuracionCompleta()) {
+      mostrarMensaje('mensaje-login', 'Configuración incompleta: faltan CLIENT_ID y API_URL en index.html.', 'error');
+      return;
+    }
+    if (!window.google || !google.accounts || !google.accounts.id) { setTimeout(prepararGoogle, 200); return; }
+    google.accounts.id.initialize({
+      client_id: CONFIG.CLIENT_ID,
+      callback: alRecibirCredencial,
+      auto_select: false,
+      cancel_on_tap_outside: true
+    });
+    google.accounts.id.renderButton($('boton-google'), {
+      theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'es', width: 280
+    });
+  }
+
+  function alRecibirCredencial(respuesta) {
+    estado.token = respuesta.credential;
+    try { sessionStorage.setItem(CLAVE_TOKEN, estado.token); } catch (e) { /* sin almacenamiento */ }
+    iniciarSesion();
+  }
+
+  async function iniciarSesion() {
+    mostrarMensaje('mensaje-login', '', 'ok');
+    try {
+      const usuario = await api('sesion');
+      estado.usuario = usuario;
+      mostrarApp();
+    } catch (err) {
+      estado.token = null;
+      try { sessionStorage.removeItem(CLAVE_TOKEN); } catch (e) {}
+      if (err.codigo !== 'TOKEN_INVALIDO') mostrarMensaje('mensaje-login', err.mensaje || 'No se pudo iniciar sesión.', 'error');
+    }
+  }
+
+  function cerrarSesion(aviso) {
+    estado.token = null; estado.usuario = null;
+    try { sessionStorage.removeItem(CLAVE_TOKEN); } catch (e) {}
+    if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
+    $('pantalla-app').hidden = true;
+    $('pantalla-login').hidden = false;
+    mostrarMensaje('mensaje-login', aviso || '', aviso ? 'error' : 'ok');
+  }
+
+  // ---------- Aplicación ----------
+  function mostrarApp() {
+    $('pantalla-login').hidden = true;
+    $('pantalla-app').hidden = false;
+    $('usuario-nombre').textContent = estado.usuario.nombre;
+    $('usuario-rol').textContent = estado.usuario.rolNombre;
+    $('saludo').textContent = 'Bienvenido, ' + estado.usuario.nombre.split(' ')[0];
+
+    const pestanas = $('pestanas');
+    pestanas.textContent = '';
+    pestanas.appendChild(crear('button', { type: 'button', texto: 'Inicio', 'data-vista': 'inicio', onclick: function () { irA('inicio'); } }));
+    if (estado.usuario.esAdminGeneral) {
+      pestanas.appendChild(crear('button', { type: 'button', texto: 'Administradores', 'data-vista': 'admins', onclick: function () { irA('admins'); } }));
+    }
+    irA('inicio');
+  }
+
+  function irA(vista) {
+    mensajeApp('', 'ok');
+    $('vista-inicio').hidden = vista !== 'inicio';
+    $('vista-admins').hidden = vista !== 'admins';
+    document.querySelectorAll('#pestanas button').forEach(function (b) {
+      b.setAttribute('aria-current', b.getAttribute('data-vista') === vista ? 'true' : 'false');
+    });
+    if (vista === 'admins') cargarAdmins();
+  }
+
+  // ---------- Gestión de administradores ----------
+  async function cargarAdmins() {
+    try {
+      const datos = await api('usuarios_listar');
+      estado.roles = datos.roles;
+      const selector = $('nuevo-rol');
+      if (!selector.options.length) {
+        datos.roles.forEach(function (r) { selector.appendChild(crear('option', { value: r.rol_id, texto: r.nombre })); });
+      }
+      pintarAdmins(datos.usuarios);
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo cargar la lista.', 'error');
+    }
+  }
+
+  function pintarAdmins(usuarios) {
+    const cont = $('lista-admins');
+    cont.textContent = '';
+    if (!usuarios.length) { cont.appendChild(crear('span', { clase: 'vacio', texto: 'No hay administradores.' })); return; }
+
+    usuarios.forEach(function (u) {
+      const selectorRol = crear('select', { 'aria-label': 'Rol de ' + u.nombre });
+      estado.roles.forEach(function (r) {
+        const o = crear('option', { value: r.rol_id, texto: r.nombre });
+        if (r.rol_id === u.rol) o.selected = true;
+        selectorRol.appendChild(o);
+      });
+      selectorRol.addEventListener('change', function () { cambiarRol(u, selectorRol); });
+
+      const suspendido = u.estado === 'suspendido';
+      const tarjeta = crear('div', { clase: 'usuario-tarjeta' }, [
+        crear('div', {}, [
+          crear('div', { clase: 'usuario-cabecera' }, [
+            crear('span', { clase: 'usuario-nombre', texto: u.nombre }),
+            crear('span', { clase: 'etiqueta ' + u.estado, texto: suspendido ? 'Suspendido' : 'Activo' })
+          ]),
+          crear('div', { clase: 'correo', texto: u.email }),
+          crear('div', { clase: 'meta', texto: 'Última conexión: ' + formatearFecha(u.ultima_conexion) })
+        ]),
+        crear('div', { clase: 'acciones' }, [selectorRol]),
+        crear('div', { clase: 'acciones' }, [
+          crear('button', { type: 'button', texto: suspendido ? 'Reactivar' : 'Suspender', onclick: function () { cambiarEstado(u); } }),
+          crear('button', { type: 'button', clase: 'peligro', texto: 'Eliminar', onclick: function () { eliminar(u); } })
+        ])
+      ]);
+      cont.appendChild(crear('div', { clase: 'tarjeta', style: 'margin:0' }, [tarjeta]));
+    });
+  }
+
+  async function crearAdmin() {
+    const correo = $('nuevo-correo').value.trim();
+    const nombre = $('nuevo-nombre').value.trim();
+    const rol = $('nuevo-rol').value;
+    if (!correo || !nombre) { mensajeApp('Escribe el correo y el nombre.', 'error'); return; }
+    $('boton-crear').disabled = true;
+    try {
+      await api('usuarios_crear', { email: correo, nombre: nombre, rol: rol });
+      $('nuevo-correo').value = ''; $('nuevo-nombre').value = '';
+      mensajeApp('Administrador añadido: ' + correo, 'ok');
+      cargarAdmins();
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo añadir.', 'error');
+    } finally { $('boton-crear').disabled = false; }
+  }
+
+  async function cambiarRol(u, selector) {
+    const nuevo = selector.value;
+    const nombreRol = selector.options[selector.selectedIndex].text;
+    if (!confirm('¿Cambiar el rol de ' + u.nombre + ' a «' + nombreRol + '»?')) { selector.value = u.rol; return; }
+    try {
+      await api('usuarios_actualizar', { email: u.email, rol: nuevo });
+      mensajeApp('Rol actualizado.', 'ok');
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo cambiar el rol.', 'error');
+    }
+    cargarAdmins();
+  }
+
+  async function cambiarEstado(u) {
+    const nuevo = u.estado === 'suspendido' ? 'activo' : 'suspendido';
+    const pregunta = nuevo === 'suspendido'
+      ? '¿Suspender el acceso de ' + u.nombre + '?'
+      : '¿Reactivar el acceso de ' + u.nombre + '?';
+    if (!confirm(pregunta)) return;
+    try {
+      await api('usuarios_estado', { email: u.email, estado: nuevo });
+      mensajeApp(nuevo === 'suspendido' ? 'Acceso suspendido.' : 'Acceso reactivado.', 'ok');
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo cambiar el estado.', 'error');
+    }
+    cargarAdmins();
+  }
+
+  async function eliminar(u) {
+    if (!confirm('¿Eliminar la autorización de ' + u.nombre + ' (' + u.email + ')?\nPodrás volver a añadirla más tarde.')) return;
+    try {
+      await api('usuarios_eliminar', { email: u.email, confirmar: true });
+      mensajeApp('Autorización eliminada.', 'ok');
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo eliminar.', 'error');
+    }
+    cargarAdmins();
+  }
+
+  // ---------- Arranque ----------
+  $('boton-salir').addEventListener('click', function () { cerrarSesion(''); });
+  $('boton-crear').addEventListener('click', crearAdmin);
+
+  window.addEventListener('load', function () {
+    prepararGoogle();
+    // Recuperar sesión si el token guardado sigue vigente (al recargar la página)
+    let guardado = null;
+    try { guardado = sessionStorage.getItem(CLAVE_TOKEN); } catch (e) {}
+    if (guardado && configuracionCompleta() && leerCaducidad(guardado) > Date.now() + 60000) {
+      estado.token = guardado;
+      iniciarSesion();
+    }
+  });
+})();
+</script>
+</body>
+</html>
