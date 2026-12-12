@@ -118,6 +118,35 @@
     .doc-item { grid-template-columns: 1fr auto; align-items: center; }
   }
 
+  /* Notificaciones, repertorios, preparación */
+  #boton-campana { position: relative; padding: 6px 12px; font-size: 1.1rem; }
+  .insignia { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+    background: var(--error); color: #fff; font-size: .75rem; line-height: 20px; text-align: center; font-weight: 700; }
+  .panel-notif { position: absolute; right: 8px; top: 100%; width: min(440px, calc(100vw - 16px)); max-height: 70vh; overflow: auto;
+    background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 20; padding: 8px; }
+  .panel-notif .cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 4px 8px; }
+  .notif { padding: 10px; border-bottom: 1px solid var(--borde); display: grid; gap: 6px; }
+  .notif.nueva { background: color-mix(in srgb, var(--primario) 10%, transparent); border-radius: 8px; }
+  .notif-t { font-weight: 600; }
+  .notif.nueva .notif-t::before { content: "● "; color: var(--primario); }
+  textarea { font: inherit; color: var(--texto); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; width: 100%; resize: vertical; }
+  .formulario-doc label.check { display: inline-flex; color: var(--texto); font-size: 1rem; }
+  button.grande { min-height: 56px; font-size: 1.05rem; letter-spacing: .3px; }
+  .progreso { height: 16px; background: var(--borde); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .progreso > div { height: 100%; background: var(--ok); transition: width .3s; }
+  .porcentaje { font-size: 1.6rem; font-weight: 700; }
+  .cancion-item { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--borde); border-radius: var(--radio); }
+  .cancion-item .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .cancion-item .fila input[type="text"] { flex: 1 1 160px; }
+  .cancion-item .fila select { flex: 0 1 140px; }
+  .num { font-weight: 700; color: var(--primario); }
+  .etiqueta.final, .etiqueta.vigente { color: var(--ok); }
+  .etiqueta.borrador { color: var(--aviso); }
+  .etiqueta.obsoleto, .etiqueta.error { color: var(--error); }
+  .hist-item { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--borde); }
+  .grid-prep { display: grid; gap: 12px; }
+  @media (min-width: 768px) { .grid-prep { grid-template-columns: 1fr 1fr; } }
+
   @media (min-width: 768px) {
     .formulario { grid-template-columns: 1fr 1fr 1fr auto; align-items: end; }
     .usuario-tarjeta { grid-template-columns: 1.4fr 1fr auto; align-items: center; }
@@ -152,9 +181,17 @@
     <div class="fila">
       <span class="marca">Alianza Renacer</span>
       <div style="display:flex;align-items:center;gap:10px">
+        <button id="boton-campana" type="button" aria-label="Notificaciones" aria-expanded="false">🔔<span id="campana-n" class="insignia" hidden></span></button>
         <div class="usuario"><div id="usuario-nombre"></div><div id="usuario-rol"></div></div>
         <button id="boton-salir" type="button">Salir</button>
       </div>
+    </div>
+    <div id="panel-notif" class="panel-notif" hidden>
+      <div class="cabecera">
+        <strong>Notificaciones</strong>
+        <button id="notif-todas" type="button">Marcar todas como leídas</button>
+      </div>
+      <div id="notif-lista"></div>
     </div>
     <nav class="pestanas" id="pestanas" aria-label="Secciones"></nav>
   </header>
@@ -241,6 +278,93 @@
     <!-- Permisos -->
     <section id="vista-permisos" class="vista" hidden>
       <div id="contenido-permisos"><div class="tarjeta"><span class="vacio">Cargando…</span></div></div>
+    </section>
+
+    <!-- Biblioteca de canciones -->
+    <section id="vista-biblioteca" class="vista" hidden>
+      <div class="tarjeta">
+        <h2>Biblioteca de canciones</h2>
+        <div class="barra-doc">
+          <input id="bib-buscar" type="text" placeholder="Buscar canción por título…" autocomplete="off" aria-label="Buscar canción">
+          <select id="bib-filtro-cat" aria-label="Filtrar por categoría"></select>
+          <button id="bib-recargar" type="button">Actualizar</button>
+        </div>
+        <div id="bib-contador" class="meta"></div>
+        <div id="bib-aviso-rep" class="nota" hidden></div>
+        <div id="bib-lista" class="lista" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- Repertorios -->
+    <section id="vista-repertorios" class="vista" hidden>
+      <div class="tarjeta">
+        <div class="cabecera-modulo">
+          <h2>Repertorios</h2>
+          <button id="rep-nuevo" class="primario" type="button" hidden>＋ Nuevo repertorio</button>
+        </div>
+        <p class="nota" style="margin-top:0">Se conservan solo los repertorios de las últimas 3 semanas.</p>
+
+        <div id="rep-editor" class="panel-nuevo" hidden>
+          <div class="formulario-doc">
+            <label>Fecha del servicio<input id="rep-fecha" type="date"></label>
+            <label>Título (opcional)<input id="rep-titulo" type="text" maxlength="80" autocomplete="off" placeholder="Ej.: Servicio de adoración"></label>
+            <label>Añadir canción<input id="rep-buscar" type="text" autocomplete="off" placeholder="Escribe el título…"></label>
+            <div id="rep-resultados" class="lista"></div>
+            <strong>Orden de interpretación</strong>
+            <div id="rep-items" class="lista"></div>
+            <div class="acciones">
+              <button id="rep-guardar" type="button">Guardar borrador</button>
+              <button id="rep-finalizar" class="primario" type="button">Finalizar y generar PDF</button>
+              <button id="rep-cancelar" type="button">Cerrar editor</button>
+            </div>
+            <div id="rep-estado-editor" class="nota" role="status"></div>
+          </div>
+        </div>
+
+        <div id="rep-lista" class="lista"></div>
+      </div>
+    </section>
+
+    <!-- Comunicaciones del equipo -->
+    <section id="vista-comunicaciones" class="vista" hidden>
+      <div id="com-form-tarjeta" class="tarjeta" hidden>
+        <h2>Avisar al equipo</h2>
+        <div class="formulario-doc">
+          <label>Módulo<select id="com-modulo"></select></label>
+          <label>Fecha del servicio<input id="com-fecha" type="date"></label>
+          <label>Mensaje (puedes editarlo)<textarea id="com-mensaje" rows="3" maxlength="300"></textarea></label>
+          <label class="check"><input id="com-confirmar" type="checkbox"><span>Confirmo que el material ya está subido</span></label>
+          <label class="check"><input id="com-equipo" type="checkbox"><span>Avisar también por correo a todo el equipo</span></label>
+          <button id="com-publicar" class="primario grande" type="button">AVISAR QUE EL MATERIAL ESTÁ LISTO</button>
+          <div id="com-estado" class="nota" role="status"></div>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h2>Avisos publicados</h2>
+        <div id="com-lista" class="lista"></div>
+      </div>
+    </section>
+
+    <!-- Preparación del domingo -->
+    <section id="vista-preparacion" class="vista" hidden>
+      <div class="tarjeta">
+        <h2>PREPARACIÓN DEL DOMINGO</h2>
+        <div class="formulario-doc"><label>Fecha del servicio<input id="prep-fecha" type="date"></label></div>
+        <div id="prep-contenido" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- Historial -->
+    <section id="vista-historial" class="vista" hidden>
+      <div class="tarjeta">
+        <h2>Historial de actividad</h2>
+        <div class="barra-doc">
+          <input id="hist-buscar" type="text" placeholder="Buscar por usuario, acción, módulo…" autocomplete="off" aria-label="Buscar en el historial">
+          <span></span>
+          <button id="hist-recargar" type="button">Actualizar</button>
+        </div>
+        <div id="hist-lista" class="lista"></div>
+      </div>
     </section>
   </div>
 </div>
@@ -361,6 +485,7 @@
 
   function cerrarSesion(aviso) {
     estado.token = null; estado.usuario = null; estado.matriz = null;
+    detenerNotificaciones(); rep.editor = null; bib.cargado = false;
     try { sessionStorage.removeItem(CLAVE_TOKEN); } catch (e) {}
     if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
     $('pantalla-app').hidden = true;
@@ -385,6 +510,7 @@
 
     construirPestanas();
     irA('inicio');
+    iniciarNotificaciones();
   }
 
   function agregarPestana(vista, texto) {
@@ -396,10 +522,14 @@
   function construirPestanas() {
     $('pestanas').textContent = '';
     agregarPestana('inicio', 'Inicio');
+    const hayRep = estado.modulos.some(function (m) { return m.modulo_id === 'repertorios'; });
+    if (hayRep) agregarPestana('biblioteca', 'Biblioteca');
     estado.modulos.forEach(function (m) {
       if (m.modulo_id !== 'administracion') agregarPestana('modulo:' + m.modulo_id, m.nombre);
     });
     if (estado.usuario.esAdminGeneral) {
+      agregarPestana('preparacion', 'Preparación domingo');
+      agregarPestana('historial', 'Historial');
       agregarPestana('admins', 'Administradores');
       agregarPestana('permisos', 'Permisos');
     }
@@ -407,6 +537,7 @@
 
   function irA(vista) {
     mensajeApp('', 'ok');
+    cerrarPanelNotif();
     document.querySelectorAll('.vista').forEach(function (s) { s.hidden = true; });
     document.querySelectorAll('#pestanas button').forEach(function (b) {
       b.setAttribute('aria-current', b.getAttribute('data-vista') === vista ? 'true' : 'false');
@@ -415,7 +546,15 @@
     if (vista === 'inicio') { $('vista-inicio').hidden = false; }
     else if (vista === 'admins') { $('vista-admins').hidden = false; cargarAdmins(); }
     else if (vista === 'permisos') { $('vista-permisos').hidden = false; cargarPermisos(); }
-    else if (vista.indexOf('modulo:') === 0) { pintarModulo(vista.substring(7)); $('vista-modulo').hidden = false; }
+    else if (vista === 'biblioteca') { $('vista-biblioteca').hidden = false; cargarBiblioteca(); }
+    else if (vista === 'preparacion') { $('vista-preparacion').hidden = false; iniciarPrep(); }
+    else if (vista === 'historial') { $('vista-historial').hidden = false; cargarHistorial(); }
+    else if (vista.indexOf('modulo:') === 0) {
+      const id = vista.substring(7);
+      if (id === 'repertorios') { $('vista-repertorios').hidden = false; cargarRepertorios(); }
+      else if (id === 'comunicaciones') { $('vista-comunicaciones').hidden = false; cargarComunicaciones(); }
+      else { pintarModulo(id); $('vista-modulo').hidden = false; }
+    }
   }
 
   // ---------- Prueba de permisos ----------
@@ -790,6 +929,7 @@
       crear('button', { type: 'button', texto: 'Ver', onclick: function () { verDocumento(d); } })
     ]);
     if (docs.acciones.modificar) acciones.appendChild(crear('button', { type: 'button', texto: 'Editar', onclick: function () { docs.editando = d.doc_id; pintarListaDocs(); } }));
+    if (docs.acciones.sustituir) acciones.appendChild(crear('button', { type: 'button', texto: 'Sustituir PDF', onclick: function () { sustituirDocumento(d); } }));
     if (docs.acciones.eliminar) acciones.appendChild(crear('button', { type: 'button', clase: 'peligro', texto: 'Eliminar', onclick: function () { eliminarDocumento(d); } }));
 
     return crear('div', { clase: 'doc-item' }, [
@@ -941,6 +1081,551 @@
       progreso.textContent = err.mensaje || 'No se pudo subir el documento.';
     } finally { $('doc-subir').disabled = false; }
   });
+
+  // ---------- Utilidades de fechas ----------
+  function fmtISO(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function proximoDomingo() {
+    const d = new Date();
+    d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+    return fmtISO(d);
+  }
+  function fechaLarga(t) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || '');
+    if (!m) return t || '';
+    const s = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function permisosModulo(id) {
+    const m = estado.modulos.filter(function (x) { return x.modulo_id === id; })[0];
+    return m ? m.acciones : {};
+  }
+
+  /** Abre un archivo devuelto por el servidor en una pestaña nueva. */
+  async function abrirDesdeApi(accion, datos, titulo) {
+    const ventana = window.open('', '_blank');
+    if (ventana) ventana.document.write('<p style="font-family:sans-serif;padding:16px">Cargando…</p>');
+    try {
+      const r = await api(accion, datos);
+      const bin = atob(r.base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: r.mime }));
+      if (ventana) { ventana.location.href = url; }
+      else {
+        const m = $('mensaje-app'); m.textContent = '';
+        m.appendChild(crear('a', { href: url, target: '_blank', rel: 'noopener', texto: 'Abrir «' + titulo + '»' }));
+        m.className = 'mensaje ok'; m.hidden = false;
+      }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10 * 60 * 1000);
+    } catch (err) {
+      if (ventana) ventana.close();
+      mensajeApp(err.mensaje || 'No se pudo abrir el archivo.', 'error');
+    }
+  }
+  const verDoc = function (docId, titulo) { return abrirDesdeApi('documentos_obtener', { doc_id: docId }, titulo); };
+
+  // ---------- Sustitución de PDF (Fase 7) ----------
+  function sustituirDocumento(d) {
+    const input = crear('input', { type: 'file' });
+    input.accept = docs.modulo === 'presencia' ? '.pdf,.png,.jpg,.jpeg' : '.pdf,application/pdf';
+    input.addEventListener('change', async function () {
+      const f = input.files[0];
+      if (!f) return;
+      if (f.size > MAX_MB * 1024 * 1024) { mensajeApp('El archivo supera ' + MAX_MB + ' MB.', 'error'); return; }
+      try {
+        const p = await api('documentos_sustituir_preparar', { doc_id: d.doc_id, nombre_archivo: f.name });
+        let txt = 'Se va a ACTUALIZAR:\n«' + p.titulo + '»' + (p.tono ? ' · Tono ' + p.tono : '') + ' (versión ' + p.version + ')\n\nArchivo nuevo: ' + f.name + '\n\n';
+        if (!p.coincide) txt += '⚠ ATENCIÓN: el nombre del archivo no parece corresponder a este documento.\n\n';
+        txt += 'La versión anterior se guarda como copia de seguridad. El título, la categoría y el identificador se conservan.\n\n¿Continuar?';
+        if (!confirm(txt)) return;
+        mensajeApp('Actualizando… no cierres la página.', 'ok');
+        const base64 = await leerBase64(f);
+        const r = await api('documentos_sustituir', { doc_id: d.doc_id, token: p.token, base64: base64 });
+        mensajeApp('Documento actualizado correctamente: «' + d.titulo + '» (versión ' + r.version + ').', 'ok');
+        cargarDocumentos(docs.modulo);
+      } catch (err) {
+        mensajeApp(err.mensaje || 'No se pudo actualizar el documento.', 'error');
+      }
+    });
+    input.click();
+  }
+
+  // ---------- Centro de notificaciones ----------
+  let timerNotif = null;
+  function iniciarNotificaciones() {
+    detenerNotificaciones();
+    actualizarContador();
+    timerNotif = setInterval(function () { if (!document.hidden) actualizarContador(); }, 60000);
+  }
+  function detenerNotificaciones() {
+    if (timerNotif) clearInterval(timerNotif);
+    timerNotif = null;
+    const n = $('campana-n'); if (n) n.hidden = true;
+    cerrarPanelNotif();
+  }
+  function ponerInsignia(n) {
+    const b = $('campana-n');
+    b.textContent = n > 99 ? '99+' : String(n);
+    b.hidden = !n;
+  }
+  async function actualizarContador() {
+    if (!estado.token) return;
+    try { ponerInsignia((await api('notif_contar')).no_leidas); } catch (e) { /* silencioso */ }
+  }
+  function cerrarPanelNotif() {
+    const p = $('panel-notif');
+    if (p) p.hidden = true;
+    const c = $('boton-campana');
+    if (c) c.setAttribute('aria-expanded', 'false');
+  }
+  async function alternarPanelNotif() {
+    const p = $('panel-notif');
+    if (!p.hidden) { cerrarPanelNotif(); return; }
+    p.hidden = false;
+    $('boton-campana').setAttribute('aria-expanded', 'true');
+    await cargarNotificaciones();
+  }
+  async function cargarNotificaciones() {
+    const cont = $('notif-lista');
+    cont.textContent = 'Cargando…';
+    try {
+      const d = await api('notif_listar', { limite: 50 });
+      ponerInsignia(d.no_leidas);
+      cont.textContent = '';
+      if (!d.notificaciones.length) { cont.appendChild(crear('p', { clase: 'nota', texto: 'No hay notificaciones.' })); return; }
+      d.notificaciones.forEach(function (n) {
+        const meta = [n.modulo_nombre, n.autor, formatearFecha(n.fecha)].join(' · ');
+        const hijos = [
+          crear('div', { clase: 'notif-t', texto: n.titulo }),
+          crear('div', { texto: n.mensaje }),
+          crear('div', { clase: 'meta', texto: meta })
+        ];
+        const acciones = crear('div', { clase: 'acciones' });
+        if (n.doc_titulo && permisosModulo(n.doc_modulo).ver) {
+          acciones.appendChild(crear('button', { type: 'button', texto: 'Ver documento', onclick: function () { verDoc(n.doc_id, n.doc_titulo); } }));
+        }
+        if (!n.leida) {
+          acciones.appendChild(crear('button', { type: 'button', texto: 'Marcar como leída', onclick: function () { marcarNotif([n.notif_id]); } }));
+        }
+        if (acciones.children.length) hijos.push(acciones);
+        cont.appendChild(crear('div', { clase: 'notif' + (n.leida ? '' : ' nueva') }, hijos));
+      });
+    } catch (err) {
+      cont.textContent = err.mensaje || 'No se pudieron cargar las notificaciones.';
+    }
+  }
+  async function marcarNotif(ids, todas) {
+    try {
+      await api('notif_marcar', todas ? { todas: true } : { ids: ids });
+      await cargarNotificaciones();
+    } catch (err) { mensajeApp(err.mensaje || 'No se pudo marcar.', 'error'); }
+  }
+
+  // ---------- Biblioteca de canciones ----------
+  const bib = { canciones: [], categorias: [], cargado: false };
+
+  async function asegurarBiblioteca() {
+    if (bib.cargado) return;
+    const d = await api('biblioteca_listar');
+    bib.canciones = d.canciones; bib.categorias = d.categorias; bib.cargado = true;
+  }
+
+  async function cargarBiblioteca(forzar) {
+    $('bib-contador').textContent = 'Cargando…';
+    try {
+      if (forzar) bib.cargado = false;
+      await asegurarBiblioteca();
+      const sel = $('bib-filtro-cat');
+      const previo = sel.value;
+      sel.textContent = '';
+      sel.appendChild(crear('option', { value: '', texto: 'Todas las categorías' }));
+      bib.categorias.forEach(function (c) { sel.appendChild(crear('option', { value: c.nombre, texto: c.nombre })); });
+      sel.value = bib.categorias.some(function (c) { return c.nombre === previo; }) ? previo : '';
+      pintarBiblioteca();
+    } catch (err) {
+      $('bib-contador').textContent = '';
+      mensajeApp(err.mensaje || 'No se pudo cargar la biblioteca.', 'error');
+    }
+  }
+
+  function pintarBiblioteca() {
+    const texto = sinTildes($('bib-buscar').value.trim());
+    const cat = $('bib-filtro-cat').value;
+    const filtradas = bib.canciones.filter(function (c) {
+      return (!texto || sinTildes(c.titulo).indexOf(texto) >= 0) && (!cat || c.categoria === cat);
+    });
+    $('bib-contador').textContent = filtradas.length + ' de ' + bib.canciones.length + ' canciones';
+    const puedeRep = permisosModulo('repertorios').crear || permisosModulo('repertorios').modificar;
+    const aviso = $('bib-aviso-rep');
+    aviso.hidden = !(rep.editor && rep.editor.items.length);
+    if (!aviso.hidden) aviso.textContent = 'Repertorio en edición: ' + rep.editor.items.length + ' canciones. Termina en la pestaña Repertorios.';
+
+    const cont = $('bib-lista');
+    cont.textContent = '';
+    filtradas.slice(0, 150).forEach(function (c) {
+      const botones = crear('div', { clase: 'acciones' });
+      if (c.letra_doc_id) botones.appendChild(crear('button', { type: 'button', texto: 'Letra', onclick: function () { verDoc(c.letra_doc_id, c.titulo); } }));
+      c.charts.forEach(function (ch) {
+        botones.appendChild(crear('button', { type: 'button', texto: 'Chart' + (ch.tono ? ' ' + ch.tono : ''), onclick: function () { verDoc(ch.doc_id, c.titulo); } }));
+      });
+      if (c.presencia_doc_id) botones.appendChild(crear('button', { type: 'button', texto: 'Presencia', onclick: function () { verDoc(c.presencia_doc_id, c.titulo); } }));
+      if (puedeRep) botones.appendChild(crear('button', { type: 'button', clase: 'primario', texto: '＋ Repertorio', onclick: function () { agregarCancion(c, true); } }));
+
+      const meta = crear('div', { clase: 'doc-meta' });
+      if (c.categoria) meta.appendChild(crear('span', { clase: 'etiqueta neutra', texto: c.categoria }));
+      if (c.actualizado) meta.appendChild(crear('span', { clase: 'meta', texto: 'Actualizado: ' + formatearFecha(c.actualizado) }));
+      if (!c.letra_doc_id) meta.appendChild(crear('span', { clase: 'etiqueta', texto: 'Sin letra' }));
+      if (!c.charts.length) meta.appendChild(crear('span', { clase: 'etiqueta', texto: 'Sin chart' }));
+
+      cont.appendChild(crear('div', { clase: 'tarjeta', style: 'margin:0' }, [
+        crear('div', { clase: 'doc-item' }, [crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: c.titulo }), meta]), botones])
+      ]));
+    });
+    if (filtradas.length > 150) cont.appendChild(crear('p', { clase: 'nota', texto: 'Se muestran las primeras 150. Afina la búsqueda.' }));
+  }
+
+  // ---------- Repertorios ----------
+  const rep = { lista: [], editor: null };
+
+  function nuevoEditor(fecha) {
+    rep.editor = { rep_id: '', fecha: fecha || proximoDomingo(), titulo: '', estado: 'borrador', items: [] };
+  }
+
+  function agregarCancion(c, desdeBiblioteca) {
+    if (!rep.editor) nuevoEditor();
+    if (rep.editor.items.some(function (i) { return i.cancion_id === c.cancion_id; })) {
+      mensajeApp('«' + c.titulo + '» ya está en el repertorio.', 'error'); return;
+    }
+    if (rep.editor.items.length >= 30) { mensajeApp('Máximo 30 canciones por repertorio.', 'error'); return; }
+    const ch = c.charts[0];
+    rep.editor.items.push({
+      cancion_id: c.cancion_id, titulo: c.titulo, tono: ch ? ch.tono : '',
+      chart_doc_id: ch ? ch.doc_id : '', letra_doc_id: c.letra_doc_id || '', notas: ''
+    });
+    if (desdeBiblioteca) { mensajeApp('«' + c.titulo + '» añadida al repertorio en edición (' + rep.editor.items.length + ').', 'ok'); pintarBiblioteca(); }
+    else { pintarItemsRep(); }
+  }
+
+  async function cargarRepertorios() {
+    $('rep-lista').textContent = 'Cargando…';
+    try {
+      const d = await api('repertorios_listar');
+      rep.lista = d.repertorios;
+      $('rep-nuevo').hidden = !d.acciones.crear;
+      pintarListaRep(d.acciones);
+      if (rep.editor) { await asegurarBiblioteca(); mostrarEditor(); } else { $('rep-editor').hidden = true; }
+    } catch (err) {
+      $('rep-lista').textContent = '';
+      mensajeApp(err.mensaje || 'No se pudieron cargar los repertorios.', 'error');
+    }
+  }
+
+  function pintarListaRep(acciones) {
+    const cont = $('rep-lista');
+    cont.textContent = '';
+    if (!rep.lista.length) { cont.appendChild(crear('span', { clase: 'vacio', texto: 'No hay repertorios recientes.' })); return; }
+    rep.lista.forEach(function (r) {
+      const meta = crear('div', { clase: 'doc-meta' }, [
+        crear('span', { clase: 'etiqueta ' + (r.estado === 'final' ? 'final' : 'borrador'), texto: r.estado === 'final' ? 'Final' : 'Borrador' }),
+        crear('span', { clase: 'meta', texto: r.canciones + ' canciones' })
+      ]);
+      const botones = crear('div', { clase: 'acciones' });
+      if (r.tiene_pdf) botones.appendChild(crear('button', { type: 'button', texto: 'Ver PDF', onclick: function () { abrirDesdeApi('repertorios_pdf', { rep_id: r.rep_id }, 'Repertorio'); } }));
+      if (acciones.modificar) botones.appendChild(crear('button', { type: 'button', texto: 'Editar', onclick: function () { editarRep(r.rep_id); } }));
+      if (acciones.eliminar) botones.appendChild(crear('button', { type: 'button', clase: 'peligro', texto: 'Eliminar', onclick: function () { eliminarRep(r); } }));
+      cont.appendChild(crear('div', { clase: 'tarjeta', style: 'margin:0' }, [
+        crear('div', { clase: 'doc-item' }, [
+          crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: fechaLarga(r.fecha_servicio) + (r.titulo && r.titulo !== 'Repertorio' ? ' · ' + r.titulo : '') }), meta]),
+          botones
+        ])
+      ]));
+    });
+  }
+
+  async function editarRep(repId) {
+    try {
+      await asegurarBiblioteca();
+      const d = await api('repertorios_obtener', { rep_id: repId });
+      rep.editor = { rep_id: d.rep_id, fecha: d.fecha_servicio, titulo: d.titulo === 'Repertorio' ? '' : d.titulo, estado: d.estado, items: d.items };
+      mostrarEditor();
+      $('rep-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) { mensajeApp(err.mensaje || 'No se pudo abrir el repertorio.', 'error'); }
+  }
+
+  async function eliminarRep(r) {
+    if (!confirm('¿Eliminar el repertorio del ' + fechaLarga(r.fecha_servicio) + '?\nSu PDF pasa a la papelera del sistema.')) return;
+    try {
+      await api('repertorios_eliminar', { rep_id: r.rep_id, confirmar: true });
+      mensajeApp('Repertorio eliminado.', 'ok');
+      cargarRepertorios();
+    } catch (err) { mensajeApp(err.mensaje || 'No se pudo eliminar.', 'error'); }
+  }
+
+  function mostrarEditor() {
+    const e = rep.editor;
+    $('rep-editor').hidden = false;
+    $('rep-fecha').value = e.fecha;
+    $('rep-titulo').value = e.titulo;
+    $('rep-buscar').value = '';
+    $('rep-resultados').textContent = '';
+    $('rep-estado-editor').textContent = '';
+    $('rep-guardar').textContent = e.estado === 'final' ? 'Guardar cambios (regenera el PDF)' : 'Guardar borrador';
+    $('rep-finalizar').hidden = e.estado === 'final';
+    pintarItemsRep();
+  }
+
+  function pintarItemsRep() {
+    const cont = $('rep-items');
+    cont.textContent = '';
+    const items = rep.editor.items;
+    if (!items.length) { cont.appendChild(crear('span', { clase: 'vacio', texto: 'Todavía no has añadido canciones.' })); return; }
+    items.forEach(function (it, i) {
+      const cancion = bib.canciones.filter(function (c) { return c.cancion_id === it.cancion_id; })[0];
+      const selTono = crear('select', { 'aria-label': 'Tono de ' + it.titulo });
+      selTono.appendChild(crear('option', { value: '', texto: 'Sin tono' }));
+      const tonos = cancion ? cancion.charts.map(function (c) { return c.tono; }) : [];
+      if (it.tono && tonos.indexOf(it.tono) === -1) tonos.push(it.tono);
+      tonos.forEach(function (t) { selTono.appendChild(crear('option', { value: t, texto: 'Tono ' + t })); });
+      selTono.value = it.tono || '';
+      selTono.addEventListener('change', function () {
+        it.tono = selTono.value;
+        const ch = cancion ? cancion.charts.filter(function (c) { return c.tono === it.tono; })[0] : null;
+        it.chart_doc_id = ch ? ch.doc_id : '';
+      });
+      const nota = crear('input', { type: 'text', maxlength: '120', value: it.notas || '', placeholder: 'Nota (opcional)', 'aria-label': 'Nota de ' + it.titulo });
+      nota.addEventListener('input', function () { it.notas = nota.value; });
+
+      function mover(d) {
+        const j = i + d;
+        if (j < 0 || j >= items.length) return;
+        const t = items[i]; items[i] = items[j]; items[j] = t;
+        pintarItemsRep();
+      }
+      cont.appendChild(crear('div', { clase: 'cancion-item' }, [
+        crear('div', { clase: 'fila' }, [crear('span', { clase: 'num', texto: (i + 1) + '.' }), crear('strong', { texto: it.titulo })]),
+        crear('div', { clase: 'fila' }, [
+          selTono, nota,
+          crear('button', { type: 'button', texto: '↑', 'aria-label': 'Subir', onclick: function () { mover(-1); } }),
+          crear('button', { type: 'button', texto: '↓', 'aria-label': 'Bajar', onclick: function () { mover(1); } }),
+          crear('button', { type: 'button', clase: 'peligro', texto: '✕', 'aria-label': 'Quitar', onclick: function () { items.splice(i, 1); pintarItemsRep(); } })
+        ])
+      ]));
+    });
+  }
+
+  function buscarEnEditor() {
+    const t = sinTildes($('rep-buscar').value.trim());
+    const cont = $('rep-resultados');
+    cont.textContent = '';
+    if (t.length < 2) return;
+    bib.canciones.filter(function (c) { return sinTildes(c.titulo).indexOf(t) >= 0; }).slice(0, 8).forEach(function (c) {
+      cont.appendChild(crear('div', { clase: 'acciones', style: 'justify-content:space-between;align-items:center' }, [
+        crear('span', { texto: c.titulo + (c.charts.length ? ' (' + c.charts.map(function (x) { return x.tono; }).filter(Boolean).join(', ') + ')' : '') }),
+        crear('button', { type: 'button', texto: 'Añadir', onclick: function () { agregarCancion(c, false); $('rep-buscar').value = ''; cont.textContent = ''; } })
+      ]));
+    });
+  }
+
+  async function guardarRep(finalizar) {
+    const e = rep.editor;
+    e.fecha = $('rep-fecha').value;
+    e.titulo = $('rep-titulo').value.trim();
+    const est = $('rep-estado-editor');
+    if (!e.fecha) { est.textContent = 'Selecciona la fecha del servicio.'; return; }
+    if (finalizar && !e.items.length) { est.textContent = 'Añade al menos una canción.'; return; }
+    if (finalizar && !confirm('¿Finalizar el repertorio del ' + fechaLarga(e.fecha) + ' y generar el PDF?')) return;
+    $('rep-guardar').disabled = true; $('rep-finalizar').disabled = true;
+    est.textContent = finalizar ? 'Generando el PDF… puede tardar unos segundos.' : 'Guardando…';
+    try {
+      const r = await api('repertorios_guardar', {
+        rep_id: e.rep_id || '', fecha_servicio: e.fecha, titulo: e.titulo, items: e.items, finalizar: finalizar
+      });
+      e.rep_id = r.rep_id; e.estado = r.estado;
+      mensajeApp(finalizar ? 'Repertorio finalizado y PDF generado.' : 'Repertorio guardado.', 'ok');
+      if (finalizar || e.estado === 'final') rep.editor = null;
+      await cargarRepertorios();
+    } catch (err) {
+      est.textContent = err.mensaje || 'No se pudo guardar.';
+    } finally { $('rep-guardar').disabled = false; $('rep-finalizar').disabled = false; }
+  }
+
+  // ---------- Comunicaciones del equipo ----------
+  const com = { datos: null };
+
+  async function cargarComunicaciones() {
+    $('com-lista').textContent = 'Cargando…';
+    try {
+      const d = await api('avisos_listar');
+      com.datos = d;
+      const form = $('com-form-tarjeta');
+      form.hidden = !d.puede_publicar;
+      if (d.puede_publicar) {
+        const sel = $('com-modulo');
+        const previo = sel.value;
+        sel.textContent = '';
+        d.modulos.forEach(function (m) { sel.appendChild(crear('option', { value: m.modulo_id, texto: m.nombre })); });
+        if (previo) sel.value = previo;
+        if (!$('com-fecha').value) $('com-fecha').value = d.proximo_domingo;
+        if (!$('com-mensaje').value) mensajePredeterminado();
+      }
+      const cont = $('com-lista');
+      cont.textContent = '';
+      if (!d.avisos.length) cont.appendChild(crear('span', { clase: 'vacio', texto: 'Todavía no hay avisos.' }));
+      d.avisos.forEach(function (a) {
+        const obsoleto = a.estado === 'obsoleto';
+        cont.appendChild(crear('div', { clase: 'tarjeta', style: 'margin:0' }, [
+          crear('div', { clase: 'usuario-cabecera' }, [
+            crear('strong', { texto: a.modulo_nombre + ' · ' + fechaLarga(a.fecha_servicio) }),
+            crear('span', { clase: 'etiqueta ' + (obsoleto ? 'obsoleto' : 'vigente'), texto: obsoleto ? 'Material modificado después' : 'Vigente' })
+          ]),
+          crear('div', { texto: a.mensaje }),
+          crear('div', { clase: 'meta', texto: a.autor + ' · ' + formatearFecha(a.fecha) })
+        ]));
+      });
+    } catch (err) {
+      $('com-lista').textContent = '';
+      mensajeApp(err.mensaje || 'No se pudieron cargar las comunicaciones.', 'error');
+    }
+  }
+
+  function mensajePredeterminado() {
+    if (!com.datos) return;
+    const lista = com.datos.predeterminados[$('com-modulo').value] || [];
+    $('com-mensaje').value = lista[0] || '';
+  }
+
+  async function publicarAviso() {
+    const est = $('com-estado');
+    if (!$('com-fecha').value) { est.textContent = 'Selecciona la fecha del servicio.'; return; }
+    if (!$('com-confirmar').checked) { est.textContent = 'Marca la casilla para confirmar que el material está subido.'; return; }
+    $('com-publicar').disabled = true;
+    est.textContent = 'Publicando…';
+    try {
+      await api('avisos_publicar', {
+        modulo_id: $('com-modulo').value, fecha_servicio: $('com-fecha').value, mensaje: $('com-mensaje').value.trim(),
+        confirmar_subido: true, email_equipo: $('com-equipo').checked
+      });
+      est.textContent = '';
+      $('com-confirmar').checked = false; $('com-equipo').checked = false;
+      mensajeApp('Aviso publicado. El equipo ya puede verlo en las notificaciones.', 'ok');
+      cargarComunicaciones();
+      actualizarContador();
+    } catch (err) {
+      est.textContent = err.mensaje || 'No se pudo publicar el aviso.';
+    } finally { $('com-publicar').disabled = false; }
+  }
+
+  // ---------- Preparación del domingo ----------
+  function iniciarPrep() {
+    if (!$('prep-fecha').value) $('prep-fecha').value = proximoDomingo();
+    cargarPrep();
+  }
+
+  async function cargarPrep() {
+    const cont = $('prep-contenido');
+    cont.textContent = 'Cargando…';
+    try {
+      const d = await api('prep_obtener', { fecha_servicio: $('prep-fecha').value });
+      cont.textContent = '';
+      cont.appendChild(crear('div', { clase: 'porcentaje', texto: d.porcentaje + '%' }));
+      const barra = crear('div', { clase: 'progreso' }, [crear('div', { style: 'width:' + d.porcentaje + '%' })]);
+      cont.appendChild(barra);
+      cont.appendChild(crear('p', { clase: 'nota', texto: d.completos + ' de ' + d.requeridos + ' módulos requeridos listos para el ' + d.fecha_larga + '.' }));
+
+      const grid = crear('div', { clase: 'grid-prep' });
+      d.modulos.forEach(function (m) {
+        const sel = crear('select', { 'aria-label': 'Estado de ' + m.nombre });
+        d.estados.forEach(function (e) { sel.appendChild(crear('option', { value: e, texto: e })); });
+        sel.value = m.estado;
+        sel.addEventListener('change', async function () {
+          try {
+            await api('prep_estado', { fecha_servicio: d.fecha_servicio, modulo_id: m.modulo_id, estado: sel.value });
+            cargarPrep();
+          } catch (err) { mensajeApp(err.mensaje || 'No se pudo cambiar el estado.', 'error'); cargarPrep(); }
+        });
+        const filas = [
+          crear('strong', { texto: m.nombre + (m.requerido ? '' : ' (opcional)') }),
+          crear('div', { clase: 'meta', texto: 'Responsable: ' + m.responsable }),
+          sel,
+          crear('div', { clase: 'meta', texto: 'Confirmación: ' + (m.fecha_confirmacion ? formatearFecha(m.fecha_confirmacion) : '—') })
+        ];
+        if (m.ultimo_aviso) {
+          filas.push(crear('div', { clase: 'meta', texto: 'Último aviso: «' + m.ultimo_aviso.mensaje + '» · ' + formatearFecha(m.ultimo_aviso.fecha) +
+            (m.ultimo_aviso.estado === 'obsoleto' ? ' · ⚠ el material cambió después' : '') }));
+        }
+        grid.appendChild(crear('div', { clase: 'tarjeta', style: 'margin:0;display:grid;gap:8px' }, filas));
+      });
+      cont.appendChild(grid);
+
+      const puede = d.puede_empezar;
+      cont.appendChild(crear('div', { clase: 'acciones', style: 'margin-top:14px' }, [
+        crear('button', { type: 'button', clase: puede ? 'primario grande' : '', texto: puede ? 'Comenzar el repertorio del domingo' : 'Comenzar el repertorio de todos modos', onclick: function () {
+          nuevoEditor(d.fecha_servicio);
+          irA('modulo:repertorios');
+        } })
+      ]));
+      if (!puede) cont.appendChild(crear('p', { clase: 'nota', texto: 'Aún faltan confirmaciones, pero puedes empezar cuando quieras.' }));
+    } catch (err) {
+      cont.textContent = '';
+      mensajeApp(err.mensaje || 'No se pudo cargar el panel.', 'error');
+    }
+  }
+
+  // ---------- Historial ----------
+  async function cargarHistorial() {
+    const cont = $('hist-lista');
+    cont.textContent = 'Cargando…';
+    try {
+      const d = await api('historial_listar', { texto: $('hist-buscar').value.trim(), limite: 150 });
+      cont.textContent = '';
+      if (!d.registros.length) { cont.appendChild(crear('span', { clase: 'vacio', texto: 'No hay registros.' })); return; }
+      d.registros.forEach(function (h) {
+        const quien = h.nombre ? h.nombre + (h.email ? ' (' + h.email + ')' : '') : (h.email || 'Sistema');
+        cont.appendChild(crear('div', { clase: 'hist-item' }, [
+          crear('div', {}, [crear('strong', { texto: h.accion }), crear('span', { clase: 'etiqueta ' + (h.resultado === 'OK' ? 'activo' : 'error'), texto: h.resultado, style: 'margin-left:8px' })]),
+          crear('div', { texto: quien + (h.modulo ? ' · ' + h.modulo : '') }),
+          h.detalle ? crear('div', { clase: 'meta', texto: h.detalle }) : null,
+          crear('div', { clase: 'meta', texto: formatearFecha(h.fecha) })
+        ]));
+      });
+    } catch (err) {
+      cont.textContent = '';
+      mensajeApp(err.mensaje || 'No se pudo cargar el historial.', 'error');
+    }
+  }
+
+  // ---------- Eventos de las vistas nuevas ----------
+  $('boton-campana').addEventListener('click', function (e) { e.stopPropagation(); alternarPanelNotif(); });
+  $('panel-notif').addEventListener('click', function (e) { e.stopPropagation(); });
+  $('notif-todas').addEventListener('click', function () { marcarNotif([], true); });
+  document.addEventListener('click', cerrarPanelNotif);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarPanelNotif(); });
+
+  $('bib-buscar').addEventListener('input', pintarBiblioteca);
+  $('bib-filtro-cat').addEventListener('change', pintarBiblioteca);
+  $('bib-recargar').addEventListener('click', function () { cargarBiblioteca(true); });
+
+  $('rep-nuevo').addEventListener('click', async function () {
+    try { await asegurarBiblioteca(); } catch (err) { mensajeApp(err.mensaje || 'No se pudo cargar la biblioteca.', 'error'); return; }
+    if (!rep.editor) nuevoEditor();
+    mostrarEditor();
+  });
+  $('rep-buscar').addEventListener('input', buscarEnEditor);
+  $('rep-guardar').addEventListener('click', function () { guardarRep(false); });
+  $('rep-finalizar').addEventListener('click', function () { guardarRep(true); });
+  $('rep-cancelar').addEventListener('click', function () {
+    if (rep.editor && rep.editor.items.length && !confirm('¿Cerrar el editor? Los cambios sin guardar se perderán.')) return;
+    rep.editor = null; $('rep-editor').hidden = true;
+  });
+
+  $('com-modulo').addEventListener('change', mensajePredeterminado);
+  $('com-publicar').addEventListener('click', publicarAviso);
+  $('prep-fecha').addEventListener('change', cargarPrep);
+  $('hist-recargar').addEventListener('click', cargarHistorial);
+  let temporizadorHist = null;
+  $('hist-buscar').addEventListener('input', function () { clearTimeout(temporizadorHist); temporizadorHist = setTimeout(cargarHistorial, 400); });
 
   // ---------- Arranque ----------
   $('boton-salir').addEventListener('click', function () { cerrarSesion(''); });
