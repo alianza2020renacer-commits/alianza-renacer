@@ -100,6 +100,24 @@
   .resultado.no { color: var(--error); }
   .fila-herramienta { display: grid; gap: 10px; }
 
+  /* Documentos */
+  .barra-doc { display: grid; gap: 8px; margin-bottom: 8px; }
+  .barra-doc input { width: 100%; }
+  .doc-item { display: grid; gap: 10px; }
+  .doc-titulo { font-weight: 600; word-break: break-word; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+  .etiqueta.neutra { color: var(--suave); }
+  .panel-nuevo { border: 1px dashed var(--borde); border-radius: var(--radio); padding: 14px; margin: 10px 0 14px; }
+  .formulario-doc { display: grid; gap: 10px; }
+  .formulario-doc label { display: grid; gap: 4px; font-size: .9rem; color: var(--suave); }
+  input[type="file"] { font: inherit; max-width: 100%; color: var(--texto); }
+  .cabecera-modulo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cabecera-modulo h2 { margin: 0; }
+  @media (min-width: 768px) {
+    .barra-doc { grid-template-columns: 1fr 220px auto; }
+    .doc-item { grid-template-columns: 1fr auto; align-items: center; }
+  }
+
   @media (min-width: 768px) {
     .formulario { grid-template-columns: 1fr 1fr 1fr auto; align-items: end; }
     .usuario-tarjeta { grid-template-columns: 1.4fr 1fr auto; align-items: center; }
@@ -162,12 +180,43 @@
       </div>
     </section>
 
-    <!-- Módulo genérico (hasta que se activen en las siguientes fases) -->
+    <!-- Módulos (documentales y pendientes) -->
     <section id="vista-modulo" class="vista" hidden>
       <div class="tarjeta">
-        <h2 id="modulo-titulo"></h2>
-        <p class="nota" style="margin-top:0">Este módulo se activará en una fase posterior. Estos son tus permisos en él:</p>
-        <div id="modulo-chips" class="chips"></div>
+        <div class="cabecera-modulo">
+          <h2 id="modulo-titulo"></h2>
+          <button id="doc-boton-nuevo" class="primario" type="button" hidden>＋ Añadir</button>
+        </div>
+
+        <div id="modulo-pendiente" hidden>
+          <p class="nota" style="margin-top:0">Este módulo se activará en una fase posterior. Estos son tus permisos en él:</p>
+          <div id="modulo-chips" class="chips"></div>
+        </div>
+
+        <div id="doc-zona" hidden>
+          <div class="barra-doc">
+            <input id="doc-buscar" type="text" placeholder="Buscar por título…" autocomplete="off" aria-label="Buscar por título">
+            <select id="doc-filtro-cat" aria-label="Filtrar por categoría"></select>
+          </div>
+          <div id="doc-contador" class="meta"></div>
+
+          <div id="doc-nuevo" class="panel-nuevo" hidden>
+            <div class="formulario-doc">
+              <label>Archivo<input id="doc-archivo" type="file"></label>
+              <label>Título<input id="doc-titulo" type="text" maxlength="150" autocomplete="off"></label>
+              <label id="doc-tono-label" hidden>Tono<input id="doc-tono" type="text" maxlength="20" autocomplete="off" placeholder="Ej.: D, Bb, F#"></label>
+              <label>Categoría<select id="doc-categoria"></select></label>
+              <div class="acciones">
+                <button id="doc-subir" class="primario" type="button">Subir documento</button>
+                <button id="doc-nueva-cat" type="button" hidden>Nueva categoría</button>
+                <button id="doc-cancelar" type="button">Cancelar</button>
+              </div>
+              <div id="doc-progreso" class="nota" role="status"></div>
+            </div>
+          </div>
+
+          <div id="doc-lista" class="lista"></div>
+        </div>
       </div>
     </section>
 
@@ -367,18 +416,6 @@
     else if (vista === 'admins') { $('vista-admins').hidden = false; cargarAdmins(); }
     else if (vista === 'permisos') { $('vista-permisos').hidden = false; cargarPermisos(); }
     else if (vista.indexOf('modulo:') === 0) { pintarModulo(vista.substring(7)); $('vista-modulo').hidden = false; }
-  }
-
-  function pintarModulo(id) {
-    const m = estado.modulos.filter(function (x) { return x.modulo_id === id; })[0];
-    if (!m) return;
-    $('modulo-titulo').textContent = m.nombre;
-    const chips = $('modulo-chips');
-    chips.textContent = '';
-    ACCIONES.forEach(function (a) {
-      const si = m.acciones[a];
-      chips.appendChild(crear('span', { clase: 'chip ' + (si ? 'si' : ''), texto: (si ? '✔ ' : '— ') + ETIQUETA[a] }));
-    });
   }
 
   // ---------- Prueba de permisos ----------
@@ -643,6 +680,267 @@
       mensajeApp(err.mensaje || 'No se pudo restablecer.', 'error');
     }
   }
+
+  // ---------- Módulos documentales ----------
+  const DOCUMENTALES = ['letras', 'charts', 'presencia'];
+  const MAX_MB = 20;
+  const docs = { modulo: null, lista: [], categorias: [], acciones: {}, editando: null };
+
+  function sinTildes(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function nombreCategoria(id) {
+    const c = docs.categorias.filter(function (x) { return x.categoria_id === id; })[0];
+    return c ? c.nombre : '';
+  }
+
+  function pintarModulo(id) {
+    const m = estado.modulos.filter(function (x) { return x.modulo_id === id; })[0];
+    if (!m) return;
+    $('modulo-titulo').textContent = m.nombre;
+    const esDoc = DOCUMENTALES.indexOf(id) >= 0;
+    $('modulo-pendiente').hidden = esDoc;
+    $('doc-zona').hidden = !esDoc;
+    $('doc-boton-nuevo').hidden = true;
+    $('doc-nuevo').hidden = true;
+
+    if (esDoc) { cargarDocumentos(id); return; }
+    const chips = $('modulo-chips');
+    chips.textContent = '';
+    ACCIONES.forEach(function (a) {
+      const si = m.acciones[a];
+      chips.appendChild(crear('span', { clase: 'chip ' + (si ? 'si' : ''), texto: (si ? '✔ ' : '— ') + ETIQUETA[a] }));
+    });
+  }
+
+  async function cargarDocumentos(id, mantenerFormulario) {
+    docs.modulo = id;
+    docs.editando = null;
+    $('doc-lista').textContent = '';
+    $('doc-contador').textContent = 'Cargando…';
+    try {
+      const d = await api('documentos_listar', { modulo_id: id });
+      if (docs.modulo !== id) return;                       // el usuario cambió de pestaña
+      docs.lista = d.documentos;
+      docs.categorias = d.categorias;
+      docs.acciones = d.acciones;
+      prepararBarraDocs(!!mantenerFormulario);
+      pintarListaDocs();
+    } catch (err) {
+      $('doc-contador').textContent = '';
+      mensajeApp(err.mensaje || 'No se pudieron cargar los documentos.', 'error');
+    }
+  }
+
+  function llenarCategorias(selector, conTodas) {
+    selector.textContent = '';
+    selector.appendChild(crear('option', { value: '', texto: conTodas ? 'Todas las categorías' : 'Sin categoría' }));
+    docs.categorias.forEach(function (c) { selector.appendChild(crear('option', { value: c.categoria_id, texto: c.nombre })); });
+  }
+
+  function prepararBarraDocs(mantenerFormulario) {
+    const filtro = $('doc-filtro-cat');
+    const previo = filtro.value;
+    llenarCategorias(filtro, true);
+    filtro.value = docs.categorias.some(function (c) { return c.categoria_id === previo; }) ? previo : '';
+    filtro.hidden = !docs.categorias.length;
+    if (!mantenerFormulario) $('doc-buscar').value = '';
+
+    $('doc-boton-nuevo').hidden = !docs.acciones.crear;
+    $('doc-nueva-cat').hidden = !docs.acciones.modificar;
+    $('doc-tono-label').hidden = docs.modulo !== 'charts';
+    const catForm = $('doc-categoria');
+    const previaForm = catForm.value;
+    llenarCategorias(catForm, false);
+    if (mantenerFormulario) catForm.value = previaForm;
+    $('doc-categoria').parentElement.hidden = !docs.categorias.length && !docs.acciones.modificar;
+    $('doc-archivo').accept = docs.modulo === 'presencia' ? '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg' : '.pdf,application/pdf';
+    if (!mantenerFormulario) $('doc-nuevo').hidden = true;
+  }
+
+  function pintarListaDocs() {
+    const texto = sinTildes($('doc-buscar').value.trim());
+    const cat = $('doc-filtro-cat').value;
+    const filtrados = docs.lista.filter(function (d) {
+      return (!texto || sinTildes(d.titulo).indexOf(texto) >= 0) && (!cat || d.categoria_id === cat);
+    });
+    $('doc-contador').textContent = filtrados.length === docs.lista.length
+      ? docs.lista.length + (docs.lista.length === 1 ? ' documento' : ' documentos')
+      : filtrados.length + ' de ' + docs.lista.length + ' documentos';
+
+    const cont = $('doc-lista');
+    cont.textContent = '';
+    if (!filtrados.length) {
+      cont.appendChild(crear('span', { clase: 'vacio', texto: docs.lista.length ? 'No hay resultados.' : 'Todavía no hay documentos en este módulo.' }));
+      return;
+    }
+    filtrados.forEach(function (d) {
+      cont.appendChild(crear('div', { clase: 'tarjeta', style: 'margin:0' }, [
+        docs.editando === d.doc_id ? formularioEdicion(d) : tarjetaDoc(d)
+      ]));
+    });
+  }
+
+  function tarjetaDoc(d) {
+    const meta = crear('div', { clase: 'doc-meta' });
+    if (d.tono) meta.appendChild(crear('span', { clase: 'etiqueta', texto: 'Tono ' + d.tono }));
+    const nc = nombreCategoria(d.categoria_id);
+    if (nc) meta.appendChild(crear('span', { clase: 'etiqueta neutra', texto: nc }));
+    meta.appendChild(crear('span', { clase: 'meta', texto: 'Actualizado: ' + formatearFecha(d.fecha_modificacion) }));
+
+    const acciones = crear('div', { clase: 'acciones' }, [
+      crear('button', { type: 'button', texto: 'Ver', onclick: function () { verDocumento(d); } })
+    ]);
+    if (docs.acciones.modificar) acciones.appendChild(crear('button', { type: 'button', texto: 'Editar', onclick: function () { docs.editando = d.doc_id; pintarListaDocs(); } }));
+    if (docs.acciones.eliminar) acciones.appendChild(crear('button', { type: 'button', clase: 'peligro', texto: 'Eliminar', onclick: function () { eliminarDocumento(d); } }));
+
+    return crear('div', { clase: 'doc-item' }, [
+      crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: d.titulo }), meta]),
+      acciones
+    ]);
+  }
+
+  function formularioEdicion(d) {
+    const iTitulo = crear('input', { type: 'text', maxlength: '150', value: d.titulo, 'aria-label': 'Título' });
+    const iTono = crear('input', { type: 'text', maxlength: '20', value: d.tono, 'aria-label': 'Tono' });
+    const sCat = crear('select', { 'aria-label': 'Categoría' });
+    llenarCategorias(sCat, false);
+    sCat.value = d.categoria_id;
+
+    const campos = [
+      crear('label', {}, [crear('span', { texto: 'Título' }), iTitulo]),
+      docs.modulo === 'charts' ? crear('label', {}, [crear('span', { texto: 'Tono' }), iTono]) : null,
+      docs.categorias.length ? crear('label', {}, [crear('span', { texto: 'Categoría' }), sCat]) : null,
+      crear('div', { clase: 'acciones' }, [
+        crear('button', { type: 'button', clase: 'primario', texto: 'Guardar', onclick: function () {
+          guardarEdicion(d, iTitulo.value, iTono.value, docs.categorias.length ? sCat.value : undefined);
+        } }),
+        crear('button', { type: 'button', texto: 'Cancelar', onclick: function () { docs.editando = null; pintarListaDocs(); } })
+      ])
+    ];
+    return crear('div', { clase: 'formulario-doc' }, campos);
+  }
+
+  async function guardarEdicion(d, titulo, tono, categoria) {
+    const datos = { doc_id: d.doc_id, titulo: titulo.trim() };
+    if (docs.modulo === 'charts') datos.tono = tono.trim();
+    if (categoria !== undefined) datos.categoria_id = categoria || null;
+    try {
+      await api('documentos_actualizar', datos);
+      mensajeApp('Documento actualizado.', 'ok');
+      cargarDocumentos(docs.modulo);
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo guardar.', 'error');
+    }
+  }
+
+  async function eliminarDocumento(d) {
+    if (!confirm('¿Eliminar «' + d.titulo + '»?\nEl archivo se mueve a la papelera del sistema; no se destruye.')) return;
+    try {
+      await api('documentos_eliminar', { doc_id: d.doc_id, confirmar: true });
+      mensajeApp('Documento movido a la papelera del sistema.', 'ok');
+      cargarDocumentos(docs.modulo);
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo eliminar.', 'error');
+    }
+  }
+
+  async function verDocumento(d) {
+    const ventana = window.open('', '_blank');               // se abre al pulsar, para que iPad/móvil no la bloqueen
+    if (ventana) ventana.document.write('<p style="font-family:sans-serif;padding:16px">Cargando documento…</p>');
+    try {
+      const r = await api('documentos_obtener', { doc_id: d.doc_id });
+      const bin = atob(r.base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: r.mime }));
+      if (ventana) { ventana.location.href = url; }
+      else {
+        const enlace = crear('a', { href: url, target: '_blank', rel: 'noopener', texto: 'Abrir «' + d.titulo + '»' });
+        const m = $('mensaje-app'); m.textContent = ''; m.appendChild(enlace); m.className = 'mensaje ok'; m.hidden = false;
+      }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10 * 60 * 1000);
+    } catch (err) {
+      if (ventana) ventana.close();
+      mensajeApp(err.mensaje || 'No se pudo abrir el documento.', 'error');
+    }
+  }
+
+  // --- Subida de documentos nuevos ---
+  function leerBase64(archivo) {
+    return new Promise(function (resolve, reject) {
+      const lector = new FileReader();
+      lector.onload = function () { resolve(String(lector.result).split(',')[1] || ''); };
+      lector.onerror = function () { reject(new Error('lectura')); };
+      lector.readAsDataURL(archivo);
+    });
+  }
+
+  function proponerTitulo(nombreArchivo) {
+    let t = nombreArchivo.replace(/\.[^.]+$/, '');
+    let tono = '';
+    if (docs.modulo === 'charts') {
+      const partes = t.split(' - ');
+      if (partes.length >= 3 && sinTildes(partes[partes.length - 1]) === 'acordes') {
+        tono = partes[partes.length - 2];
+        t = partes.slice(0, partes.length - 2).join(' - ');
+      }
+    }
+    return { titulo: t.trim(), tono: tono.trim() };
+  }
+
+  $('doc-boton-nuevo').addEventListener('click', function () {
+    const panel = $('doc-nuevo');
+    panel.hidden = !panel.hidden;
+    $('doc-progreso').textContent = '';
+  });
+  $('doc-cancelar').addEventListener('click', function () { $('doc-nuevo').hidden = true; });
+  $('doc-buscar').addEventListener('input', pintarListaDocs);
+  $('doc-filtro-cat').addEventListener('change', pintarListaDocs);
+
+  $('doc-archivo').addEventListener('change', function () {
+    const f = $('doc-archivo').files[0];
+    if (!f) return;
+    const p = proponerTitulo(f.name);
+    if (!$('doc-titulo').value.trim()) $('doc-titulo').value = p.titulo;
+    if (docs.modulo === 'charts' && !$('doc-tono').value.trim()) $('doc-tono').value = p.tono;
+  });
+
+  $('doc-nueva-cat').addEventListener('click', async function () {
+    const nombre = prompt('Nombre de la nueva categoría:');
+    if (!nombre || !nombre.trim()) return;
+    try {
+      await api('categorias_crear', { modulo_id: docs.modulo, nombre: nombre.trim() });
+      mensajeApp('Categoría creada.', 'ok');
+      await cargarDocumentos(docs.modulo, true);
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo crear la categoría.', 'error');
+    }
+  });
+
+  $('doc-subir').addEventListener('click', async function () {
+    const archivo = $('doc-archivo').files[0];
+    const titulo = $('doc-titulo').value.trim();
+    const progreso = $('doc-progreso');
+    if (!archivo) { progreso.textContent = 'Selecciona un archivo.'; return; }
+    if (!titulo) { progreso.textContent = 'Escribe un título.'; return; }
+    if (archivo.size > MAX_MB * 1024 * 1024) { progreso.textContent = 'El archivo supera ' + MAX_MB + ' MB.'; return; }
+
+    $('doc-subir').disabled = true;
+    progreso.textContent = 'Subiendo… no cierres la página.';
+    try {
+      const base64 = await leerBase64(archivo);
+      await api('documentos_subir', {
+        modulo_id: docs.modulo, titulo: titulo, tono: $('doc-tono').value.trim(),
+        categoria_id: $('doc-categoria').value || null, base64: base64
+      });
+      $('doc-archivo').value = ''; $('doc-titulo').value = ''; $('doc-tono').value = '';
+      progreso.textContent = '';
+      $('doc-nuevo').hidden = true;
+      mensajeApp('Documento añadido correctamente: ' + titulo, 'ok');
+      cargarDocumentos(docs.modulo);
+    } catch (err) {
+      progreso.textContent = err.mensaje || 'No se pudo subir el documento.';
+    } finally { $('doc-subir').disabled = false; }
+  });
 
   // ---------- Arranque ----------
   $('boton-salir').addEventListener('click', function () { cerrarSesion(''); });
