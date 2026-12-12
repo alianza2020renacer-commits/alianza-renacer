@@ -384,6 +384,14 @@
     .tarjeta.es-completa { box-shadow: inset 5px 0 0 #3fbf7f, var(--sombra); }
     .tarjeta.es-incompleta { box-shadow: inset 5px 0 0 #e0645a, var(--sombra); }
   }
+
+  /* Peticiones de material */
+  .fila-sol { display: flex; gap: 8px; } .fila-sol input { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--campo); border: 1px solid var(--borde); font-weight: 600; font-size: .9rem; }
+  .chip button { padding: 2px 9px; min-height: 28px; border-radius: 999px; line-height: 1; }
+  .etiqueta.pendiente { color: #fff; background: #c0392b; border-color: #c0392b; font-weight: 700; }
+  .etiqueta.resuelta { color: #fff; background: #1d7a46; border-color: #1d7a46; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -591,6 +599,33 @@
           <button id="com-publicar" class="primario grande" type="button">AVISAR QUE EL MATERIAL ESTÁ LISTO</button>
           <div id="com-estado" class="nota" role="status"></div>
         </div>
+      </div>
+      <div id="sol-form-tarjeta" class="tarjeta" hidden>
+        <h2>Pedir material que falta</h2>
+        <p class="nota" style="margin-top:0">Avisa al responsable de letras, charts o presencia de lo que falta. Le llega una notificación y un correo, y la petición se cierra sola cuando suba el documento.</p>
+        <div class="formulario-doc">
+          <label>¿Qué falta?<select id="sol-tipo">
+            <option value="charts">Chart</option><option value="letras">Letra</option><option value="presencia">Hoja de presencia</option>
+          </select></label>
+          <label>Canción
+            <div class="fila-sol">
+              <input id="sol-cancion" type="text" list="sol-datalist" maxlength="120" placeholder="Escribe o elige una canción…" autocomplete="off">
+              <button id="sol-anadir" type="button">Añadir</button>
+            </div>
+            <datalist id="sol-datalist"></datalist>
+          </label>
+          <div class="acciones"><button id="sol-faltan" type="button">Añadir todas las que faltan</button><button id="sol-vaciar" type="button">Vaciar lista</button></div>
+          <div id="sol-chips" class="chips" aria-live="polite"></div>
+          <label>Fecha del servicio (opcional)<input id="sol-fecha" type="date"></label>
+          <label>Nota (opcional)<input id="sol-nota" type="text" maxlength="200" placeholder="Ej.: es urgente para el domingo"></label>
+          <label class="check"><input id="sol-correo" type="checkbox" checked><span>Avisar también por correo al responsable</span></label>
+          <button id="sol-enviar" class="primario grande" type="button">ENVIAR PETICIÓN</button>
+          <div id="sol-estado" class="nota" role="status"></div>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h2>Peticiones de material</h2>
+        <div id="sol-lista" class="lista"></div>
       </div>
       <div class="tarjeta">
         <h2>Avisos publicados</h2>
@@ -1778,6 +1813,7 @@
 
   async function cargarComunicaciones() {
     $('com-lista').textContent = 'Cargando…';
+    cargarSolicitudes();
     try {
       const d = await api('avisos_listar');
       com.datos = d;
@@ -1810,6 +1846,109 @@
       $('com-lista').textContent = '';
       mensajeApp(err.mensaje || 'No se pudieron cargar las comunicaciones.', 'error');
     }
+  }
+
+
+  // ---------- Peticiones de material ----------
+  const sol = { datos: null, lista: [] };
+
+  function pintarChips() {
+    const cont = $('sol-chips');
+    cont.textContent = '';
+    sol.lista.forEach(function (t, i) {
+      cont.appendChild(crear('span', { clase: 'chip' }, [
+        crear('span', { texto: t }),
+        crear('button', { type: 'button', 'aria-label': 'Quitar ' + t, texto: '×', onclick: function () { sol.lista.splice(i, 1); pintarChips(); } })
+      ]));
+    });
+  }
+
+  function anadirCancionSol() {
+    const t = $('sol-cancion').value.trim();
+    if (!t) return;
+    if (sol.lista.length >= 30) { $('sol-estado').textContent = 'Máximo 30 canciones por petición.'; return; }
+    if (!sol.lista.some(function (x) { return sinTildes(x) === sinTildes(t); })) sol.lista.push(t);
+    $('sol-cancion').value = '';
+    $('sol-estado').textContent = '';
+    pintarChips();
+  }
+
+  function anadirLasQueFaltan() {
+    if (!sol.datos) return;
+    const campo = $('sol-tipo').value;
+    const faltan = sol.datos.canciones.filter(function (c) { return !c[campo]; });
+    if (!faltan.length) { $('sol-estado').textContent = 'No falta nada de este tipo en la biblioteca. 🎉'; return; }
+    faltan.slice(0, 30).forEach(function (c) {
+      if (!sol.lista.some(function (x) { return sinTildes(x) === sinTildes(c.titulo); })) sol.lista.push(c.titulo);
+    });
+    sol.lista = sol.lista.slice(0, 30);
+    $('sol-estado').textContent = faltan.length > 30 ? 'Se han añadido 30 de ' + faltan.length + '. Envía y repite para el resto.' : '';
+    pintarChips();
+  }
+
+  async function cargarSolicitudes() {
+    const cont = $('sol-lista');
+    try {
+      const d = await api('solicitudes_listar');
+      sol.datos = d;
+      $('sol-form-tarjeta').hidden = !d.puede_solicitar;
+      if (d.puede_solicitar) {
+        const dl = $('sol-datalist');
+        dl.textContent = '';
+        d.canciones.forEach(function (c) { dl.appendChild(crear('option', { value: c.titulo })); });
+        if (!$('sol-fecha').value) $('sol-fecha').value = d.proximo_domingo;
+      }
+      cont.textContent = '';
+      if (!d.solicitudes.length) cont.appendChild(crear('span', { clase: 'vacio', texto: 'No hay peticiones de material.' }));
+      d.solicitudes.forEach(function (s) {
+        const pend = s.estado === 'pendiente';
+        const partes = [
+          crear('div', { clase: 'usuario-cabecera' }, [
+            crear('strong', { texto: (pend ? '✕ Falta ' : '✓ ') + s.tipo + ' de «' + s.cancion + '»' }),
+            crear('span', { clase: 'etiqueta ' + (pend ? 'pendiente' : 'resuelta'), texto: pend ? 'Pendiente' : 'Resuelta' })
+          ]),
+          crear('div', { clase: 'meta', texto: 'Pedido por ' + s.autor + ' · ' + formatearFecha(s.fecha) + (s.fecha_servicio ? ' · Servicio: ' + fechaLarga(s.fecha_servicio) : '') })
+        ];
+        if (s.nota) partes.push(crear('div', { texto: s.nota }));
+        if (!pend && s.resuelta_por) partes.push(crear('div', { clase: 'meta', texto: 'Cerrada por ' + s.resuelta_por }));
+        if (s.puede_resolver) {
+          partes.push(crear('div', { clase: 'acciones' }, [crear('button', { type: 'button', texto: 'Marcar como resuelta', onclick: function () { resolverSolicitud(s.solicitud_id); } })]));
+        }
+        cont.appendChild(crear('div', { clase: 'tarjeta ' + (pend ? 'es-incompleta' : 'es-completa'), style: 'margin:0' }, partes));
+      });
+    } catch (err) {
+      cont.textContent = '';
+      mensajeApp(err.mensaje || 'No se pudieron cargar las peticiones.', 'error');
+    }
+  }
+
+  async function enviarSolicitud() {
+    const est = $('sol-estado');
+    anadirCancionSol();
+    if (!sol.lista.length) { est.textContent = 'Añade al menos una canción.'; return; }
+    $('sol-enviar').disabled = true;
+    est.textContent = 'Enviando…';
+    try {
+      const r = await api('solicitudes_crear', {
+        modulo_id: $('sol-tipo').value, canciones: sol.lista, fecha_servicio: $('sol-fecha').value,
+        nota: $('sol-nota').value.trim(), email: $('sol-correo').checked
+      });
+      est.textContent = '';
+      sol.lista = []; pintarChips(); $('sol-nota').value = '';
+      mensajeApp('Petición enviada (' + r.creadas + (r.creadas === 1 ? ' canción' : ' canciones') + '). El responsable ya la ve en sus notificaciones.', 'ok');
+      cargarSolicitudes();
+      actualizarContador();
+    } catch (err) {
+      est.textContent = err.mensaje || 'No se pudo enviar la petición.';
+    } finally { $('sol-enviar').disabled = false; }
+  }
+
+  async function resolverSolicitud(id) {
+    try {
+      await api('solicitudes_resolver', { solicitud_id: id });
+      mensajeApp('Petición marcada como resuelta.', 'ok');
+      cargarSolicitudes();
+    } catch (err) { mensajeApp(err.mensaje || 'No se pudo actualizar la petición.', 'error'); }
   }
 
   function mensajePredeterminado() {
@@ -1945,6 +2084,11 @@
 
   $('com-modulo').addEventListener('change', mensajePredeterminado);
   $('com-publicar').addEventListener('click', publicarAviso);
+  $('sol-anadir').addEventListener('click', anadirCancionSol);
+  $('sol-cancion').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); anadirCancionSol(); } });
+  $('sol-faltan').addEventListener('click', anadirLasQueFaltan);
+  $('sol-vaciar').addEventListener('click', function () { sol.lista = []; pintarChips(); });
+  $('sol-enviar').addEventListener('click', enviarSolicitud);
   $('prep-fecha').addEventListener('change', cargarPrep);
   $('hist-recargar').addEventListener('click', cargarHistorial);
   let temporizadorHist = null;
