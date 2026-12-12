@@ -371,6 +371,19 @@
     .hero-texto { padding: 22px 18px; }
     .stat { padding: 12px 10px; }
   }
+
+  @media (min-width: 768px) { #vista-biblioteca .barra-doc { grid-template-columns: 1fr 200px 170px auto; } }
+  /* Estado de cada canción en la biblioteca */
+  .etiqueta.falta { color: #fff; background: #c0392b; border-color: #c0392b; font-weight: 700; }
+  .etiqueta.completa { color: #fff; background: #1d7a46; border-color: #1d7a46; font-weight: 700; }
+  .tarjeta.es-completa { box-shadow: inset 5px 0 0 #1d7a46, var(--sombra); }
+  .tarjeta.es-incompleta { box-shadow: inset 5px 0 0 #c0392b, var(--sombra); }
+  @media (prefers-color-scheme: dark) {
+    .etiqueta.falta { background: #b5382c; border-color: #b5382c; }
+    .etiqueta.completa { background: #23915a; border-color: #23915a; }
+    .tarjeta.es-completa { box-shadow: inset 5px 0 0 #3fbf7f, var(--sombra); }
+    .tarjeta.es-incompleta { box-shadow: inset 5px 0 0 #e0645a, var(--sombra); }
+  }
 </style>
 </head>
 <body>
@@ -526,6 +539,7 @@
         <div class="barra-doc">
           <input id="bib-buscar" type="text" placeholder="Buscar canción por título…" autocomplete="off" aria-label="Buscar canción">
           <select id="bib-filtro-cat" aria-label="Filtrar por categoría"></select>
+          <select id="bib-filtro-estado" aria-label="Filtrar por estado"><option value="">Todas</option><option value="completas">✓ Completas</option><option value="incompletas">✕ Incompletas</option></select>
           <button id="bib-recargar" type="button">Actualizar</button>
         </div>
         <div id="bib-contador" class="meta"></div>
@@ -1551,10 +1565,15 @@
   function pintarBiblioteca() {
     const texto = sinTildes($('bib-buscar').value.trim());
     const cat = $('bib-filtro-cat').value;
+    const estadoSel = $('bib-filtro-estado').value;
+    const esCompleta = function (c) { return !!c.letra_doc_id && c.charts.length > 0; };
     const filtradas = bib.canciones.filter(function (c) {
-      return (!texto || sinTildes(c.titulo).indexOf(texto) >= 0) && (!cat || c.categoria === cat);
+      return (!texto || sinTildes(c.titulo).indexOf(texto) >= 0) && (!cat || c.categoria === cat) &&
+        (!estadoSel || (estadoSel === 'completas') === esCompleta(c));
     });
-    $('bib-contador').textContent = filtradas.length + ' de ' + bib.canciones.length + ' canciones';
+    const nCompletas = bib.canciones.filter(esCompleta).length;
+    $('bib-contador').textContent = filtradas.length + ' de ' + bib.canciones.length + ' canciones · ✓ ' + nCompletas +
+      ' completas · ✕ ' + (bib.canciones.length - nCompletas) + ' incompletas';
     const puedeRep = permisosModulo('repertorios').crear || permisosModulo('repertorios').modificar;
     const aviso = $('bib-aviso-rep');
     aviso.hidden = !(rep.editor && rep.editor.items.length);
@@ -1574,10 +1593,12 @@
       const meta = crear('div', { clase: 'doc-meta' });
       if (c.categoria) meta.appendChild(crear('span', { clase: 'etiqueta neutra', texto: c.categoria }));
       if (c.actualizado) meta.appendChild(crear('span', { clase: 'meta', texto: 'Actualizado: ' + formatearFecha(c.actualizado) }));
-      if (!c.letra_doc_id) meta.appendChild(crear('span', { clase: 'etiqueta', texto: 'Sin letra' }));
-      if (!c.charts.length) meta.appendChild(crear('span', { clase: 'etiqueta', texto: 'Sin chart' }));
+      const completa = esCompleta(c);
+      if (completa) meta.insertBefore(crear('span', { clase: 'etiqueta completa', texto: '✓ Completa' }), meta.firstChild);
+      if (!c.letra_doc_id) meta.appendChild(crear('span', { clase: 'etiqueta falta', texto: '✕ Falta la letra' }));
+      if (!c.charts.length) meta.appendChild(crear('span', { clase: 'etiqueta falta', texto: '✕ Falta el chart' }));
 
-      cont.appendChild(crear('div', { clase: 'tarjeta', style: 'margin:0' }, [
+      cont.appendChild(crear('div', { clase: 'tarjeta ' + (completa ? 'es-completa' : 'es-incompleta'), style: 'margin:0' }, [
         crear('div', { clase: 'doc-item' }, [crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: c.titulo }), meta]), botones])
       ]));
     });
@@ -1906,6 +1927,7 @@
 
   $('bib-buscar').addEventListener('input', pintarBiblioteca);
   $('bib-filtro-cat').addEventListener('change', pintarBiblioteca);
+  $('bib-filtro-estado').addEventListener('change', pintarBiblioteca);
   $('bib-recargar').addEventListener('click', function () { cargarBiblioteca(true); });
 
   $('rep-nuevo').addEventListener('click', async function () {
