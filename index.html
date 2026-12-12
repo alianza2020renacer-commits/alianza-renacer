@@ -604,7 +604,7 @@
       </div>
       <div id="sol-form-tarjeta" class="tarjeta" hidden>
         <h2>Pedir material que falta</h2>
-        <p class="nota" style="margin-top:0">Avisa al responsable de letras, charts o presencia de lo que falta. Le llega una notificación y un correo, y la petición se cierra sola cuando suba el documento.</p>
+        <p class="nota" style="margin-top:0">Solo la ve el responsable del módulo que elijas (no el resto del equipo). Le llega una notificación y un correo, y la petición se cierra sola cuando suba el documento.</p>
         <div class="formulario-doc">
           <label>¿Qué falta?<select id="sol-tipo">
             <option value="charts">Chart</option><option value="letras">Letra</option><option value="presencia">Hoja de presencia</option>
@@ -620,7 +620,7 @@
           <div id="sol-chips" class="chips" aria-live="polite"></div>
           <label>Fecha del servicio (opcional)<input id="sol-fecha" type="date"></label>
           <label>Nota (opcional)<input id="sol-nota" type="text" maxlength="200" placeholder="Ej.: es urgente para el domingo"></label>
-          <label class="check"><input id="sol-correo" type="checkbox" checked><span>Avisar también por correo al responsable</span></label>
+          <label class="check"><input id="sol-correo" type="checkbox" checked><span>Avisar también por correo al responsable (solo a él)</span></label>
           <button id="sol-enviar" class="primario grande" type="button">ENVIAR PETICIÓN</button>
           <div id="sol-estado" class="nota" role="status"></div>
         </div>
@@ -1942,7 +1942,7 @@
       });
       est.textContent = '';
       sol.lista = []; pintarChips(); $('sol-nota').value = '';
-      mensajeApp('Petición enviada (' + r.creadas + (r.creadas === 1 ? ' canción' : ' canciones') + '). El responsable ya la ve en sus notificaciones.', 'ok');
+      mensajeApp('Petición enviada (' + r.creadas + (r.creadas === 1 ? ' canción' : ' canciones') + '). Solo el responsable de ese módulo la recibe.', 'ok');
       cargarSolicitudes();
       actualizarContador();
     } catch (err) {
