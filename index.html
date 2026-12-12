@@ -1365,7 +1365,7 @@
     const ch = c.charts[0];
     rep.editor.items.push({
       cancion_id: c.cancion_id, titulo: c.titulo, tono: ch ? ch.tono : '',
-      chart_doc_id: ch ? ch.doc_id : '', letra_doc_id: c.letra_doc_id || '', notas: ''
+      chart_doc_id: ch ? ch.doc_id : '', letra_doc_id: c.letra_doc_id || '', notas: '', youtube_url: c.youtube_url || ''
     });
     if (desdeBiblioteca) { mensajeApp('«' + c.titulo + '» añadida al repertorio en edición (' + rep.editor.items.length + ').', 'ok'); pintarBiblioteca(); }
     else { pintarItemsRep(); }
@@ -1459,6 +1459,8 @@
       });
       const nota = crear('input', { type: 'text', maxlength: '120', value: it.notas || '', placeholder: 'Nota (opcional)', 'aria-label': 'Nota de ' + it.titulo });
       nota.addEventListener('input', function () { it.notas = nota.value; });
+      const yt = crear('input', { type: 'url', maxlength: '300', value: it.youtube_url || '', placeholder: 'YouTube (opcional: si la letra ya lo trae, se toma de ahí)', 'aria-label': 'YouTube de ' + it.titulo, inputmode: 'url' });
+      yt.addEventListener('input', function () { it.youtube_url = yt.value.trim(); });
 
       function mover(d) {
         const j = i + d;
@@ -1468,6 +1470,7 @@
       }
       cont.appendChild(crear('div', { clase: 'cancion-item' }, [
         crear('div', { clase: 'fila' }, [crear('span', { clase: 'num', texto: (i + 1) + '.' }), crear('strong', { texto: it.titulo })]),
+        crear('div', { clase: 'fila' }, [yt]),
         crear('div', { clase: 'fila' }, [
           selTono, nota,
           crear('button', { type: 'button', texto: '↑', 'aria-label': 'Subir', onclick: function () { mover(-1); } }),
