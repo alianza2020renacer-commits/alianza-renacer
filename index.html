@@ -61,7 +61,7 @@
   .usuario { font-size: .85rem; color: var(--suave); text-align: right; }
   nav.pestanas { display: flex; gap: 6px; padding: 0 16px 10px; max-width: 960px; margin: 0 auto; overflow-x: auto; }
 
-  button, select, input[type="text"], input[type="email"] {
+  button, select, input[type="text"], input[type="email"], input[type="time"], input[type="number"] {
     font: inherit; color: var(--texto); background: var(--tarjeta);
     border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; min-height: 44px;
   }
@@ -250,7 +250,7 @@
   .logo-insignia .logo { width: 70%; height: 70%; }
 
   /* Botones y campos */
-  button, select, input[type="text"], input[type="email"], input[type="url"], input[type="date"], textarea {
+  button, select, input[type="text"], input[type="email"], input[type="url"], input[type="date"], input[type="time"], input[type="number"], textarea {
     border-radius: 16px; background: var(--campo); border: 1px solid var(--borde);
   }
   button { border-radius: 999px; font-weight: 600; transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; background: var(--tarjeta); }
@@ -395,6 +395,41 @@
   .etiqueta.pendiente { color: #fff; background: #c0392b; border-color: #c0392b; font-weight: 700; }
   .etiqueta.resuelta { color: #fff; background: #1d7a46; border-color: #1d7a46; font-weight: 700; }
   /* Fase 16 · Solicitudes */
+  /* Orden del culto (Fase 17) */
+  .oc-tarjeta { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; text-align: left; width: 100%;
+    background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; color: var(--texto); }
+  .oc-tarjeta:hover { border-color: var(--primario); }
+  .oc-tarjeta strong { display: block; }
+  .oc-tarjeta small { color: var(--suave); }
+  .oc-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .oc-campos label { display: grid; gap: 4px; font-size: .9rem; color: var(--suave); }
+  .oc-bloque { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; display: grid; gap: 8px; }
+  .oc-bloque.destacado { border-color: #2e9e5b; background: rgba(46, 158, 91, .08); }
+  .oc-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .oc-hora { font-weight: 700; color: var(--primario); min-width: 3.2em; text-align: center; }
+  .oc-botones { display: flex; gap: 4px; }
+  .oc-botones button { padding: 4px 9px; min-height: 0; }
+  .oc-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .oc-fila label { display: grid; gap: 3px; font-size: .82rem; color: var(--suave); min-width: 0; }
+  .oc-fila label.check { display: flex; align-items: center; gap: 6px; color: var(--texto); }
+  .oc-cancion { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 7.5em auto; gap: 6px; align-items: center; }
+  .oc-cancion .num { font-weight: 700; color: var(--suave); text-align: right; }
+  .oc-pie { position: sticky; bottom: 0; background: var(--fondo); padding: 10px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--borde); margin-top: 10px; }
+  .oc-total { margin-right: auto; font-weight: 600; }
+  .oc-tabla { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .oc-tabla th { background: var(--primario); color: #fff; padding: 8px; text-align: left; }
+  .oc-tabla td { padding: 8px; border: 1px solid var(--borde); vertical-align: top; }
+  .oc-tabla tr:nth-child(even) td { background: rgba(31, 90, 160, .07); }
+  .oc-tabla tr.destacado td { background: rgba(46, 158, 91, .16); }
+  #vista-orden input, #vista-orden select, #vista-orden textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+  #vista-orden input[type=checkbox] { width: auto; }
+  .oc-campos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+  .oc-campos > *, .oc-fila > *, .oc-cab > * { min-width: 0; }
+  .oc-fila { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+  .oc-bloque > label { display: grid; gap: 3px; font-size: .82rem; color: var(--suave); }
+  .oc-cancion button, .oc-cab button { width: auto; }
+  @media (max-width: 767px) { .oc-pie { bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 5; } }
+  @media (max-width: 560px) { .oc-cancion { grid-template-columns: 1.8em minmax(0, 1fr) auto; } .oc-cancion select { grid-column: 2; } }
   .ped-barra { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
   .tablero { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto;
     padding-bottom: 10px; scroll-snap-type: x proximity; align-items: start; }
@@ -709,6 +744,30 @@
       <div id="ped-detalle-cuerpo"></div>
     </dialog>
 
+    <!-- Orden del culto (Fase 17) -->
+    <section id="vista-orden" class="vista" hidden>
+      <div id="oc-lista-vista">
+        <div class="ped-barra">
+          <div><h2 style="margin:0">Orden del culto</h2><div class="nota" style="margin:2px 0 0">Programa del culto por bloques, con PDF</div></div>
+          <button id="oc-nuevo-boton" class="primario" type="button" hidden>+ Nuevo orden</button>
+        </div>
+        <div id="oc-lista" aria-live="polite"></div>
+      </div>
+      <div id="oc-editor-vista" hidden></div>
+    </section>
+
+    <dialog id="oc-nuevo" class="ped-dialogo">
+      <button id="oc-nuevo-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2>Nuevo orden del culto</h2>
+      <div class="formulario-doc">
+        <label>Fecha del culto<input id="ocn-fecha" type="date"></label>
+        <label>Título (solo si es un programa especial)<input id="ocn-titulo" type="text" maxlength="80" placeholder="Ej.: Culto de Navidad"></label>
+        <label>Empezar desde<select id="ocn-plantilla"></select></label>
+        <button id="ocn-crear" class="primario grande" type="button">CREAR</button>
+        <div id="ocn-estado" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
     <!-- Preparación del domingo -->
     <section id="vista-preparacion" class="vista" hidden>
       <div class="tarjeta">
@@ -947,7 +1006,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
   };
 
@@ -987,6 +1046,7 @@
     'modulo:repertorios': 'Arma el repertorio y genera el PDF',
     'modulo:comunicaciones': 'Avisos y comunicaciones del equipo',
     'modulo:com_solicitudes': 'Pide diseños, vídeos o eventos y sigue su estado',
+    'modulo:com_orden_culto': 'Programa del culto por bloques, con PDF',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -1049,6 +1109,7 @@
       if (id === 'repertorios') { $('vista-repertorios').hidden = false; cargarRepertorios(); }
       else if (id === 'comunicaciones') { $('vista-comunicaciones').hidden = false; cargarComunicaciones(); }
       else if (id === 'com_solicitudes') { $('vista-pedidos').hidden = false; cargarPedidos(); }
+      else if (id === 'com_orden_culto') { $('vista-orden').hidden = false; cargarOrdenes(); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
     }
   }
@@ -2282,6 +2343,302 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || '');
     if (!m) return '';
     return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  }
+
+  // ---------- Orden del culto (Fase 17) ----------
+  const oc = { lista: null, det: null, iniciado: false, plantillaCopia: null };
+  const OC_NOMBRES = { bienvenida: 'Bienvenida', alabanza: 'Alabanza', oracion: 'Oración', lectura: 'Lectura bíblica', predicacion: 'Predicación',
+    ofrenda: 'Diezmos y ofrendas', anuncios: 'Anuncios', cena: 'Cena del Señor', ministracion: 'Ministración', libre: 'Otro' };
+  const OC_DETALLE = { lectura: 'Pasaje (una línea por pasaje)', ofrenda: 'Nombres (uno por línea)', libre: 'Detalle (una línea por punto)',
+    bienvenida: 'Detalle (opcional)', oracion: 'Detalle (opcional)', anuncios: 'Detalle (opcional)', cena: 'Detalle (opcional)', ministracion: 'Detalle (opcional)',
+    predicacion: 'Detalle (opcional)', alabanza: '' };
+
+  function ocMin(h) { const m = /^(\d{1,2}):(\d{2})$/.exec(h || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+  function ocHoraTxt(t) { t = ((t % 1440) + 1440) % 1440; const h = Math.floor(t / 60), m = t % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
+  function ocCalcularHoras(d) {
+    let t = ocMin(d.hora_inicio);
+    d.bloques.forEach(function (b) {
+      const f = ocMin(b.hora_fija);
+      if (f !== null) t = f;
+      b.hora = t === null ? '' : ocHoraTxt(t);
+      if (t !== null) t += Number(b.minutos) || 0;
+    });
+    d.total_minutos = d.bloques.reduce(function (s, b) { return s + (Number(b.minutos) || 0); }, 0);
+  }
+
+  function iniciarOrden() {
+    if (oc.iniciado) return;
+    oc.iniciado = true;
+    $('oc-nuevo-boton').addEventListener('click', abrirNuevoOrden);
+    $('oc-nuevo-cerrar').addEventListener('click', function () { $('oc-nuevo').close(); });
+    $('ocn-crear').addEventListener('click', crearOrden);
+  }
+
+  async function cargarOrdenes() {
+    iniciarOrden();
+    $('oc-lista-vista').hidden = false; $('oc-editor-vista').hidden = true;
+    $('oc-lista').textContent = 'Cargando…';
+    try {
+      await apiRapida('ordenes_listar', {}, 'ordenes', function (d) { oc.lista = d; pintarListaOrdenes(); });
+    } catch (err) { $('oc-lista').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el orden del culto.', 'error'); }
+  }
+
+  function pintarListaOrdenes() {
+    const d = oc.lista, cont = $('oc-lista');
+    $('oc-nuevo-boton').hidden = !d.puede_crear;
+    cont.textContent = '';
+    if (!d.ordenes.length) cont.appendChild(crear('div', { clase: 'nota', texto: d.puede_crear ? 'Todavía no hay ningún orden del culto. Pulsa «Nuevo orden».' : 'Todavía no hay ningún orden del culto publicado.' }));
+    d.ordenes.forEach(function (o) {
+      cont.appendChild(crear('button', { type: 'button', clase: 'oc-tarjeta', onclick: function () { abrirOrden(o.orden_id); } }, [
+        crear('span', {}, [crear('strong', { texto: fechaLarga(o.fecha_servicio) }), crear('small', { texto: (o.titulo ? o.titulo + ' · ' : '') + o.n_bloques + ' bloques' + (o.director ? ' · Dir. ' + o.director : '') })]),
+        crear('span', { clase: 'pill', texto: o.estado === 'final' ? 'Publicado' : 'Borrador' })
+      ]));
+    });
+  }
+
+  function abrirNuevoOrden() {
+    $('ocn-fecha').value = oc.lista.proximo_domingo || '';
+    $('ocn-titulo').value = ''; $('ocn-estado').textContent = '';
+    const sel = $('ocn-plantilla'); sel.textContent = '';
+    sel.appendChild(crear('option', { value: 'normal', texto: 'Domingo normal' }));
+    sel.appendChild(crear('option', { value: 'especial', texto: 'Programa especial' }));
+    sel.appendChild(crear('option', { value: 'blanco', texto: 'En blanco' }));
+    oc.lista.ordenes.forEach(function (o) {
+      sel.appendChild(crear('option', { value: 'copia:' + o.orden_id, texto: 'Copiar el del ' + fechaLarga(o.fecha_servicio) + (o.titulo ? ' (' + o.titulo + ')' : '') }));
+    });
+    $('oc-nuevo').showModal();
+  }
+
+  async function crearOrden() {
+    const v = $('ocn-plantilla').value;
+    const datos = { fecha_servicio: $('ocn-fecha').value, titulo: $('ocn-titulo').value, plantilla: v.indexOf('copia:') === 0 ? 'copia' : v };
+    if (v.indexOf('copia:') === 0) datos.copiar_de = v.substring(6);
+    if (!datos.fecha_servicio) { $('ocn-estado').textContent = 'Elige la fecha del culto.'; return; }
+    $('ocn-crear').disabled = true; $('ocn-estado').textContent = 'Creando…';
+    try {
+      const r = await api('ordenes_crear', datos);
+      $('oc-nuevo').close();
+      abrirOrden(r.orden_id);
+    } catch (err) { $('ocn-estado').textContent = err.mensaje || 'No se pudo crear.'; }
+    finally { $('ocn-crear').disabled = false; }
+  }
+
+  async function abrirOrden(id) {
+    mensajeApp('', 'ok');
+    try {
+      oc.det = await api('ordenes_obtener', { orden_id: id });
+      try { await asegurarBiblioteca(); } catch (e) { /* sin biblioteca: se escriben las canciones a mano */ }
+      oc.sucio = false;
+      pintarOrden();
+    } catch (err) { mensajeApp(err.mensaje || 'No se pudo abrir el orden del culto.', 'error'); }
+  }
+
+  function ocMarcar() { oc.sucio = true; const b = $('oc-estado-guardado'); if (b) b.textContent = 'Cambios sin guardar'; }
+
+  function ocTipoCancion(titulo) {
+    const c = (bib.canciones || []).filter(function (x) { return String(x.titulo).toLowerCase() === String(titulo).toLowerCase(); })[0];
+    return c && /himno/i.test(c.categoria || '') ? 'Himno' : 'Alabanza';
+  }
+
+  function ocCampo(etiqueta, el) { return crear('label', {}, [crear('span', { texto: etiqueta }), el]); }
+  function ocInput(valor, tipo, max, alCambiar, extra) {
+    const i = crear('input', Object.assign({ type: tipo || 'text', maxlength: String(max || 150) }, extra || {}));
+    i.value = valor || '';
+    i.addEventListener('input', function () { alCambiar(i.value); ocMarcar(); });
+    return i;
+  }
+
+  function pintarOrden() {
+    const d = oc.det, ed = d.puede_editar, cont = $('oc-editor-vista');
+    $('oc-lista-vista').hidden = true; cont.hidden = false; cont.textContent = '';
+    ocCalcularHoras(d);
+    cont.appendChild(crear('div', { clase: 'ped-barra' }, [
+      crear('button', { type: 'button', texto: '← Volver', onclick: function () {
+        if (oc.sucio && !confirm('Tienes cambios sin guardar. ¿Salir sin guardarlos?')) return;
+        memBorrarTodo(); cargarOrdenes(); } }),
+      crear('div', {}, [crear('h2', { style: 'margin:0', texto: fechaLarga(d.fecha_servicio) }), crear('div', { clase: 'nota', style: 'margin:2px 0 0', texto: d.estado === 'final' ? 'Publicado' : 'Borrador (solo lo ve quien puede editar)' })])
+    ]));
+    if (!ed) { pintarOrdenLectura(cont); return; }
+
+    cont.appendChild(crear('div', { clase: 'oc-campos' }, [
+      ocCampo('Título (programas especiales)', ocInput(d.titulo, 'text', 80, function (v) { d.titulo = v; })),
+      ocCampo('Director del culto', ocInput(d.director, 'text', 120, function (v) { d.director = v; })),
+      ocCampo('Hora de inicio', ocInput(d.hora_inicio, 'time', 5, function (v) { d.hora_inicio = v; ocRecalcular(); })),
+      crear('label', { clase: 'check', style: 'flex-direction:row;align-items:center;gap:6px;color:inherit' }, [
+        (function () { const c = crear('input', { type: 'checkbox' }); c.checked = d.mostrar_horas; c.addEventListener('change', function () { d.mostrar_horas = c.checked; ocMarcar(); }); return c; })(),
+        crear('span', { texto: 'Mostrar horas en el PDF' })
+      ])
+    ]));
+    cont.appendChild(crear('datalist', { id: 'oc-canciones' }, (bib.canciones || []).map(function (c) { return crear('option', { value: c.titulo }); })));
+
+    const caja = crear('div', { id: 'oc-bloques' });
+    cont.appendChild(caja);
+    pintarBloques();
+
+    const tipo = crear('select', { id: 'oc-tipo-nuevo' }, oc.lista.tipos.map(function (t) { return crear('option', { value: t.id, texto: t.nombre }); }));
+    cont.appendChild(crear('div', { clase: 'oc-fila', style: 'margin:8px 0;align-items:end' }, [
+      ocCampo('Añadir bloque', tipo),
+      crear('button', { type: 'button', texto: '+ Añadir', onclick: function () {
+        const t = oc.lista.tipos.filter(function (x) { return x.id === tipo.value; })[0];
+        if (d.bloques.length >= 40) { mensajeApp('Máximo 40 bloques.', 'error'); return; }
+        d.bloques.push({ tipo: t.id, actividad: t.nombre, responsable: '', subtitulo: '', lineas: [], canciones: [], minutos: t.min, hora_fija: '', destacar: false });
+        ocMarcar(); pintarBloques();
+      } })
+    ]));
+
+    const pie = crear('div', { clase: 'oc-pie' }, [
+      crear('span', { id: 'oc-total', clase: 'oc-total' }),
+      crear('span', { id: 'oc-estado-guardado', clase: 'nota', style: 'margin:0' }),
+      crear('button', { type: 'button', texto: 'Guardar', onclick: function () { guardarOrden(false); } }),
+      crear('button', { type: 'button', clase: 'primario', texto: d.estado === 'final' ? 'Guardar y actualizar PDF' : 'Publicar y generar PDF', onclick: function () { guardarOrden(true); } })
+    ]);
+    if (d.tiene_pdf) pie.appendChild(crear('button', { type: 'button', texto: 'Ver PDF', onclick: verPdfOrden }));
+    if (d.puede_eliminar) pie.appendChild(crear('button', { type: 'button', texto: 'Eliminar', onclick: eliminarOrden }));
+    cont.appendChild(pie);
+    ocRecalcular();
+  }
+
+  function ocRecalcular() {
+    const d = oc.det;
+    ocCalcularHoras(d);
+    document.querySelectorAll('#oc-bloques .oc-hora').forEach(function (e, i) { if (d.bloques[i]) e.textContent = d.bloques[i].hora || '—'; });
+    const t = $('oc-total');
+    if (t) {
+      const u = d.bloques[d.bloques.length - 1];
+      const fin = u && ocMin(u.hora) !== null ? ' · termina sobre las ' + ocHoraTxt(ocMin(u.hora) + (Number(u.minutos) || 0)) : '';
+      t.textContent = 'Duración total: ' + d.total_minutos + ' min' + fin;
+    }
+  }
+
+  function pintarBloques() {
+    const d = oc.det, caja = $('oc-bloques');
+    caja.textContent = '';
+    let n = 0;
+    d.bloques.forEach(function (b, i) {
+      const tarjeta = crear('div', { clase: 'oc-bloque' + (b.destacar ? ' destacado' : '') });
+      const mover = function (delta) {
+        const j = i + delta; if (j < 0 || j >= d.bloques.length) return;
+        const x = d.bloques[i]; d.bloques[i] = d.bloques[j]; d.bloques[j] = x; ocMarcar(); pintarBloques();
+      };
+      tarjeta.appendChild(crear('div', { clase: 'oc-cab' }, [
+        crear('span', { clase: 'oc-hora', texto: b.hora || '—' }),
+        ocInput(b.actividad, 'text', 60, function (v) { b.actividad = v; }, { 'aria-label': 'Nombre de la actividad' }),
+        crear('span', { clase: 'oc-botones' }, [
+          crear('button', { type: 'button', texto: '▲', title: 'Subir', 'aria-label': 'Subir', onclick: function () { mover(-1); } }),
+          crear('button', { type: 'button', texto: '▼', title: 'Bajar', 'aria-label': 'Bajar', onclick: function () { mover(1); } }),
+          crear('button', { type: 'button', texto: '✕', title: 'Quitar bloque', 'aria-label': 'Quitar bloque', onclick: function () { d.bloques.splice(i, 1); ocMarcar(); pintarBloques(); ocRecalcular(); } })
+        ])
+      ]));
+      tarjeta.appendChild(crear('div', { clase: 'oc-fila' }, [
+        ocCampo(b.tipo === 'alabanza' ? 'Dirige' : 'Responsable', ocInput(b.responsable, 'text', 120, function (v) { b.responsable = v; })),
+        ocCampo('Minutos', ocInput(String(b.minutos), 'number', 3, function (v) { b.minutos = Number(v) || 0; ocRecalcular(); }, { min: '0', max: '240', inputmode: 'numeric' })),
+        ocCampo('Hora fija (opcional)', ocInput(b.hora_fija, 'time', 5, function (v) { b.hora_fija = v; ocRecalcular(); })),
+        (function () {
+          const c = crear('input', { type: 'checkbox' }); c.checked = !!b.destacar;
+          c.addEventListener('change', function () { b.destacar = c.checked; tarjeta.classList.toggle('destacado', c.checked); ocMarcar(); });
+          return crear('label', { clase: 'check' }, [c, crear('span', { texto: 'Resaltar' })]);
+        })()
+      ]));
+      if (b.tipo === 'predicacion') tarjeta.appendChild(ocCampo('Tema', ocInput(b.subtitulo, 'text', 200, function (v) { b.subtitulo = v; })));
+      if (b.tipo === 'alabanza') {
+        b.canciones.forEach(function (c, k) {
+          n++;
+          const tipo = crear('select', {}, [crear('option', { value: 'Alabanza', texto: 'Alabanza' }), crear('option', { value: 'Himno', texto: 'Himno' })]);
+          tipo.value = c.tipo || 'Alabanza';
+          tipo.addEventListener('change', function () { c.tipo = tipo.value; ocMarcar(); });
+          const t = crear('input', { type: 'text', maxlength: '120', list: 'oc-canciones', placeholder: 'Busca o escribe la canción', 'aria-label': 'Canción' });
+          t.value = c.titulo || '';
+          t.addEventListener('input', function () { c.titulo = t.value; ocMarcar(); });
+          t.addEventListener('change', function () {
+            c.titulo = t.value; const nuevo = ocTipoCancion(t.value); c.tipo = nuevo; tipo.value = nuevo; ocMarcar();
+          });
+          tarjeta.appendChild(crear('div', { clase: 'oc-cancion' }, [
+            crear('span', { clase: 'num', texto: n + '.' }), t, tipo,
+            crear('button', { type: 'button', texto: '✕', title: 'Quitar canción', 'aria-label': 'Quitar canción', onclick: function () { b.canciones.splice(k, 1); ocMarcar(); pintarBloques(); } })
+          ]));
+        });
+        tarjeta.appendChild(crear('button', { type: 'button', texto: '+ Canción', onclick: function () {
+          if (b.canciones.length >= 20) return;
+          b.canciones.push({ titulo: '', tipo: 'Alabanza' }); ocMarcar(); pintarBloques();
+        } }));
+      } else {
+        const rotulo = OC_DETALLE[b.tipo] || 'Detalle (opcional)';
+        const ta = crear('textarea', { rows: '2', maxlength: '1500' });
+        ta.value = b.lineas.join('\n');
+        ta.addEventListener('input', function () { b.lineas = ta.value.split('\n').slice(0, 12); ocMarcar(); });
+        tarjeta.appendChild(ocCampo(rotulo, ta));
+      }
+      caja.appendChild(tarjeta);
+    });
+    if (!d.bloques.length) caja.appendChild(crear('div', { clase: 'nota', texto: 'No hay bloques. Añade el primero abajo.' }));
+    ocRecalcular();
+  }
+
+  // Vista para quien solo puede ver
+  function pintarOrdenLectura(cont) {
+    const d = oc.det;
+    if (d.titulo || d.director) cont.appendChild(crear('p', { clase: 'nota', texto: (d.titulo ? d.titulo + ' · ' : '') + (d.director ? 'Dir. Cto: ' + d.director : '') }));
+    const cuerpo = crear('tbody');
+    let n = 0;
+    d.bloques.forEach(function (b) {
+      const det = crear('td');
+      if (b.responsable) det.appendChild(crear('div', { texto: (b.tipo === 'alabanza' ? 'Dirige. ' : '') + b.responsable, style: b.tipo === 'alabanza' ? 'font-weight:700' : '' }));
+      if (b.subtitulo) det.appendChild(crear('div', { texto: (b.tipo === 'predicacion' ? 'TEMA: ' : '') + b.subtitulo, style: 'font-weight:700' }));
+      (b.canciones || []).forEach(function (c) { n++; det.appendChild(crear('div', { texto: n + '.- ' + c.titulo + ' (' + c.tipo + ')' + (c.tono ? ' · ' + c.tono : '') })); });
+      b.lineas.forEach(function (l) { det.appendChild(crear('div', { texto: '• ' + l })); });
+      cuerpo.appendChild(crear('tr', { clase: b.destacar ? 'destacado' : '' }, [
+        crear('td', { texto: d.mostrar_horas ? b.hora : '', style: 'font-weight:700' }), crear('td', { texto: b.actividad, style: 'font-weight:700' }), det,
+        crear('td', { texto: b.minutos ? b.minutos + ' min' : '' })
+      ]));
+    });
+    cont.appendChild(crear('div', { style: 'overflow-x:auto' }, [crear('table', { clase: 'oc-tabla' }, [
+      crear('thead', {}, [crear('tr', {}, ['Hora', 'Actividad', 'Responsable y detalle', 'Tiempo'].map(function (t) { return crear('th', { texto: t }); }))]), cuerpo])]));
+    const pie = crear('div', { clase: 'oc-pie' }, [crear('span', { clase: 'oc-total', texto: 'Duración total: ' + d.total_minutos + ' min' })]);
+    if (d.tiene_pdf) pie.appendChild(crear('button', { type: 'button', clase: 'primario', texto: 'Ver PDF', onclick: verPdfOrden }));
+    cont.appendChild(pie);
+  }
+
+  async function guardarOrden(publicar) {
+    const d = oc.det;
+    if (publicar && !d.bloques.length) { mensajeApp('Añade al menos un bloque antes de publicar.', 'error'); return; }
+    if (publicar && d.estado !== 'final' && !confirm('Se generará el PDF y se avisará al equipo (Proyección, Sonido, Transmisión, Redes…). ¿Publicar?')) return;
+    mensajeApp(publicar ? 'Guardando y generando el PDF… puede tardar unos segundos.' : 'Guardando…', 'ok');
+    document.querySelectorAll('.oc-pie button').forEach(function (b) { b.disabled = true; });
+    try {
+      const g = await api('ordenes_guardar', { orden_id: d.orden_id, sello: d.sello, titulo: d.titulo, director: d.director, hora_inicio: d.hora_inicio,
+        mostrar_horas: d.mostrar_horas, bloques: d.bloques.map(function (b) { return { tipo: b.tipo, actividad: b.actividad, responsable: b.responsable, subtitulo: b.subtitulo,
+          lineas: b.lineas, canciones: b.canciones, minutos: b.minutos, hora_fija: b.hora_fija, destacar: b.destacar }; }) });
+      d.sello = g.sello; oc.sucio = false;
+      if (publicar) {
+        await api('ordenes_publicar', { orden_id: d.orden_id, sello: d.sello });
+        mensajeApp('Orden del culto publicado. El PDF está listo y el equipo ha sido avisado.', 'ok');
+      } else mensajeApp('Guardado.', 'ok');
+      oc.det = await api('ordenes_obtener', { orden_id: d.orden_id });
+      pintarOrden();
+    } catch (err) {
+      mensajeApp(err.mensaje || 'No se pudo guardar.', 'error');
+      document.querySelectorAll('.oc-pie button').forEach(function (b) { b.disabled = false; });
+    }
+  }
+
+  async function verPdfOrden() {
+    const ventana = window.open('', '_blank');
+    if (ventana) ventana.document.write('<p style="font-family:sans-serif;padding:16px">Cargando PDF…</p>');
+    try {
+      const r = await api('ordenes_pdf', { orden_id: oc.det.orden_id });
+      const bin = atob(r.base64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (ventana) ventana.location.href = url;
+      else { const a = crear('a', { href: url, target: '_blank', rel: 'noopener', texto: 'Abrir el PDF' }); const m = $('mensaje-app'); m.textContent = ''; m.appendChild(a); m.className = 'mensaje ok'; m.hidden = false; }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10 * 60 * 1000);
+    } catch (err) { if (ventana) ventana.close(); mensajeApp(err.mensaje || 'No se pudo abrir el PDF.', 'error'); }
+  }
+
+  async function eliminarOrden() {
+    if (!confirm('¿Eliminar este orden del culto? Su PDF se guarda en la papelera de Comunicación.')) return;
+    try { await api('ordenes_eliminar', { orden_id: oc.det.orden_id, confirmar: true }); mensajeApp('Orden del culto eliminado.', 'ok'); oc.sucio = false; cargarOrdenes(); }
+    catch (err) { mensajeApp(err.mensaje || 'No se pudo eliminar.', 'error'); }
   }
 
   async function cargarPedidos() {
