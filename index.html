@@ -708,26 +708,76 @@
   }
 
   // ---------- Comunicación con el servidor ----------
-  async function api(accion, datos) {
+  // Peticiones de solo lectura: se pueden repetir sin riesgo si falla la red o el servidor «dormido»
+  const ES_LECTURA = /^(sesion|sesion_completa|permisos_mios|permisos_matriz|permisos_probar|notif_contar|prep_obtener)$|_(listar|obtener)$/;
+
+  // Memoria de la sesión: se enseña al instante lo último visto y se refresca en segundo plano
+  const PREFIJO_MEM = 'ar_c_';
+  function memGuardar(clave, valor) { try { sessionStorage.setItem(PREFIJO_MEM + clave, JSON.stringify(valor)); } catch (e) { /* sin almacenamiento */ } }
+  function memLeer(clave) { try { const t = sessionStorage.getItem(PREFIJO_MEM + clave); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+  function memBorrarTodo() {
+    try {
+      Object.keys(sessionStorage).filter(function (k) { return k.indexOf(PREFIJO_MEM) === 0; })
+        .forEach(function (k) { sessionStorage.removeItem(k); });
+    } catch (e) { /* idem */ }
+  }
+
+  function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  async function api(accion, datos, opciones) {
+    const op = opciones || {};
+    const lectura = ES_LECTURA.test(accion);
+    const maxIntentos = lectura ? 3 : 1;
+    let ultimo = null;
+    for (let intento = 1; intento <= maxIntentos; intento++) {
+      try {
+        const r = await llamarApi(accion, datos, lectura ? 30000 : 120000, op);
+        if (!lectura) { memBorrarTodo(); bib.cargado = false; }   // tras escribir, lo guardado ya no vale
+        return r;
+      } catch (err) {
+        ultimo = err;
+        const transitorio = err && (err.codigo === 'RED' || err.codigo === 'RESPUESTA' || err.codigo === 'OCUPADO');
+        if (!(lectura && transitorio) || intento === maxIntentos) throw err;
+        await esperar(900 * intento);
+      }
+    }
+    throw ultimo;
+  }
+
+  async function llamarApi(accion, datos, limiteMs, op) {
     let respuesta;
+    const control = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const reloj = control ? setTimeout(function () { control.abort(); }, limiteMs) : null;
     try {
       respuesta = await fetch(CONFIG.API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita bloqueos CORS
         body: JSON.stringify({ token: estado.token, accion: accion, datos: datos || {} }),
-        redirect: 'follow'
+        redirect: 'follow',
+        signal: control ? control.signal : undefined
       });
     } catch (e) {
       throw { codigo: 'RED', mensaje: 'No se pudo conectar con el servidor. Revisa tu conexión.' };
-    }
+    } finally { if (reloj) clearTimeout(reloj); }
     let json;
     try { json = await respuesta.json(); }
-    catch (e) { throw { codigo: 'RESPUESTA', mensaje: 'Respuesta inesperada del servidor. Revisa la URL del script.' }; }
+    catch (e) { throw { codigo: 'RESPUESTA', mensaje: 'Respuesta inesperada del servidor. Inténtalo de nuevo.' }; }
     if (!json.ok) {
-      if (json.codigo === 'TOKEN_INVALIDO') cerrarSesion('Tu sesión ha caducado. Inicia sesión de nuevo.');
+      if (json.codigo === 'TOKEN_INVALIDO' && !op.noCerrar) cerrarSesion('Tu sesión ha caducado. Inicia sesión de nuevo.');
       throw json;
     }
     return json.datos;
+  }
+
+  // Muestra al instante lo último guardado (si existe) y luego lo actualiza desde el servidor
+  async function apiRapida(accion, datos, clave, pintar) {
+    const k = (estado.usuario ? estado.usuario.email : '') + '|' + clave;
+    const previo = memLeer(k);
+    if (previo) { try { pintar(previo, true); } catch (e) { /* se pintará con lo nuevo */ } }
+    const nuevo = await api(accion, datos);
+    memGuardar(k, nuevo);
+    pintar(nuevo, false);
+    return nuevo;
   }
 
   // ---------- Inicio de sesión ----------
@@ -759,23 +809,41 @@
   }
 
   async function iniciarSesion() {
-    mostrarMensaje('mensaje-login', '', 'ok');
+    mostrarMensaje('mensaje-login', 'Entrando… la primera vez puede tardar unos segundos.', 'ok');
     try {
-      estado.usuario = await api('sesion');
-      const p = await api('permisos_mios');
-      estado.modulos = p.modulos;
-      estado.todos = p.todos;
+      let r = null;
+      for (let intento = 1; intento <= 3 && !r; intento++) {
+        try {
+          r = await api('sesion_completa', {}, { noCerrar: true });
+        } catch (err) {
+          // Google a veces tarda en dar por bueno un token recién emitido: se reintenta solo
+          if (err && err.codigo === 'TOKEN_INVALIDO' && intento < 3) { await esperar(1200); continue; }
+          // Servidor con la versión antigua (sin sesion_completa): se usa el método de antes
+          if (err && err.codigo === 'ACCION_DESCONOCIDA') {
+            r = await api('sesion', {}, { noCerrar: true });
+            r.permisos = await api('permisos_mios', {}, { noCerrar: true });
+            break;
+          }
+          throw err;
+        }
+      }
+      estado.usuario = r;
+      estado.modulos = r.permisos.modulos;
+      estado.todos = r.permisos.todos;
+      mostrarMensaje('mensaje-login', '', 'ok');
       mostrarApp();
     } catch (err) {
+      const caducado = err && err.codigo === 'TOKEN_INVALIDO';
       estado.token = null;
       try { sessionStorage.removeItem(CLAVE_TOKEN); } catch (e) {}
-      if (err.codigo !== 'TOKEN_INVALIDO') mostrarMensaje('mensaje-login', err.mensaje || 'No se pudo iniciar sesión.', 'error');
+      mostrarMensaje('mensaje-login', caducado ? 'No se pudo validar la sesión. Pulsa de nuevo «Iniciar sesión con Google».' :
+        ((err && err.mensaje) || 'No se pudo iniciar sesión.'), 'error');
     }
   }
 
   function cerrarSesion(aviso) {
     estado.token = null; estado.usuario = null; estado.matriz = null;
-    detenerNotificaciones(); rep.editor = null; bib.cargado = false;
+    detenerNotificaciones(); rep.editor = null; bib.cargado = false; memBorrarTodo();
     try { sessionStorage.removeItem(CLAVE_TOKEN); } catch (e) {}
     if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
     $('pantalla-app').hidden = true;
@@ -872,16 +940,19 @@
     const hayRep = estado.modulos.some(function (m) { return m.modulo_id === 'repertorios'; });
     $('stats').hidden = !hayRep;
     if (!hayRep) return;
-    try {
-      const d = await api('repertorios_listar');
+    const meses = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+    const pintarRep = function (d) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.proximo_domingo || '');
-      const meses = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
       if (m) $('stat-domingo').textContent = String(+m[3]) + ' ' + meses[+m[2] - 1];
       const hay = d.repertorios.filter(function (r) { return r.fecha_servicio === d.proximo_domingo; })[0];
       $('stat-domingo-t').textContent = hay ? (hay.estado === 'final' ? 'Próximo domingo · repertorio listo ✓' : 'Próximo domingo · en borrador') : 'Próximo domingo · sin repertorio';
       $('stat-repertorios').textContent = String(d.repertorios.length);
-    } catch (e) { /* la portada sigue funcionando sin estos datos */ }
-    try { await asegurarBiblioteca(); $('stat-canciones').textContent = String(bib.canciones.length); } catch (e) { /* idem */ }
+    };
+    // Las dos consultas salen a la vez (antes iban una detrás de otra)
+    await Promise.all([
+      apiRapida('repertorios_listar', {}, 'rep_lista', pintarRep).catch(function () { /* la portada sigue sin estos datos */ }),
+      asegurarBiblioteca().then(function () { $('stat-canciones').textContent = String(bib.canciones.length); }).catch(function () { /* idem */ })
+    ]);
   }
 
   function irA(vista) {
@@ -1205,13 +1276,16 @@
     $('doc-lista').textContent = '';
     $('doc-contador').textContent = 'Cargando…';
     try {
-      const d = await api('documentos_listar', { modulo_id: id });
-      if (docs.modulo !== id) return;                       // el usuario cambió de pestaña
-      docs.lista = d.documentos;
-      docs.categorias = d.categorias;
-      docs.acciones = d.acciones;
-      prepararBarraDocs(!!mantenerFormulario);
-      pintarListaDocs();
+      let yaPintado = false;
+      await apiRapida('documentos_listar', { modulo_id: id }, 'docs_' + id, function (d) {
+        if (docs.modulo !== id) return;                     // el usuario cambió de pestaña
+        docs.lista = d.documentos;
+        docs.categorias = d.categorias;
+        docs.acciones = d.acciones;
+        prepararBarraDocs(!!mantenerFormulario || yaPintado);   // al refrescar no se borra lo que la persona ya escribió
+        yaPintado = true;
+        pintarListaDocs();
+      });
     } catch (err) {
       $('doc-contador').textContent = '';
       mensajeApp(err.mensaje || 'No se pudieron cargar los documentos.', 'error');
@@ -1506,7 +1580,7 @@
   function iniciarNotificaciones() {
     detenerNotificaciones();
     actualizarContador();
-    timerNotif = setInterval(function () { if (!document.hidden) actualizarContador(); }, 60000);
+    timerNotif = setInterval(function () { if (!document.hidden) actualizarContador(); }, 180000);
   }
   function detenerNotificaciones() {
     if (timerNotif) clearInterval(timerNotif);
@@ -1573,18 +1647,34 @@
   }
 
   // ---------- Biblioteca de canciones ----------
-  const bib = { canciones: [], categorias: [], cargado: false };
+  const bib = { canciones: [], categorias: [], cargado: false, cargando: null };
 
   async function asegurarBiblioteca() {
     if (bib.cargado) return;
-    const d = await api('biblioteca_listar');
-    bib.canciones = d.canciones; bib.categorias = d.categorias; bib.cargado = true;
+    if (bib.cargando) return bib.cargando;
+    const k = (estado.usuario ? estado.usuario.email : '') + '|biblioteca';
+    const previo = memLeer(k);
+    const traer = api('biblioteca_listar').then(function (d) {
+      memGuardar(k, d);
+      const cambio = !previo || JSON.stringify(previo) !== JSON.stringify(d);
+      bib.canciones = d.canciones; bib.categorias = d.categorias; bib.cargado = true; bib.cargando = null;
+      if (previo && cambio && !$('vista-biblioteca').hidden) pintarBiblioteca();   // actualiza la lista a la vista
+    }, function (e) { bib.cargando = null; throw e; });
+    if (previo) {
+      // Se enseña al instante lo último visto y se refresca por detrás
+      bib.canciones = previo.canciones; bib.categorias = previo.categorias; bib.cargado = true;
+      bib.cargando = null;
+      traer.catch(function () { /* se mantiene lo guardado */ });
+      return;
+    }
+    bib.cargando = traer;
+    return traer;
   }
 
   async function cargarBiblioteca(forzar) {
     $('bib-contador').textContent = 'Cargando…';
     try {
-      if (forzar) bib.cargado = false;
+      if (forzar) { bib.cargado = false; memBorrarTodo(); }
       await asegurarBiblioteca();
       const sel = $('bib-filtro-cat');
       const previo = sel.value;
@@ -1672,10 +1762,11 @@
   async function cargarRepertorios() {
     $('rep-lista').textContent = 'Cargando…';
     try {
-      const d = await api('repertorios_listar');
-      rep.lista = d.repertorios;
-      $('rep-nuevo').hidden = !d.acciones.crear;
-      pintarListaRep(d.acciones);
+      await apiRapida('repertorios_listar', {}, 'rep_lista', function (d) {
+        rep.lista = d.repertorios;
+        $('rep-nuevo').hidden = !d.acciones.crear;
+        pintarListaRep(d.acciones);
+      });
       if (rep.editor) { await asegurarBiblioteca(); mostrarEditor(); } else { $('rep-editor').hidden = true; }
     } catch (err) {
       $('rep-lista').textContent = '';
@@ -2108,6 +2199,8 @@
 
   window.addEventListener('load', function () {
     prepararGoogle();
+    // «Despierta» el servidor mientras la persona elige su cuenta, para que el primer acceso no espere
+    if (configuracionCompleta()) { try { fetch(CONFIG.API_URL, { mode: 'no-cors' }).catch(function () {}); } catch (e) { /* nada */ } }
     // Recuperar sesión si el token guardado sigue vigente (al recargar la página)
     let guardado = null;
     try { guardado = sessionStorage.getItem(CLAVE_TOKEN); } catch (e) {}
