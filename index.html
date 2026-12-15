@@ -418,8 +418,24 @@
   .ped-cierre { float: right; }
   .ped-linea { border-left: 3px solid var(--borde); padding: 2px 0 2px 12px; margin: 6px 0; font-size: .9rem; }
   .ped-linea small { color: var(--suave); display: block; }
-  .ped-bloque { border-top: 1px solid var(--borde); margin-top: 14px; padding-top: 12px; display: grid; gap: 8px; }
+  .ped-bloque { border-top: 1px solid var(--borde); margin-top: 14px; padding-top: 12px; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+  .ped-bloque > *, .material > div { min-width: 0; }
+  .ped-bloque input, .ped-bloque select, .ped-bloque textarea { max-width: 100%; width: 100%; }
+  .material { flex-direction: column; }
+  .material .acciones { flex-direction: row; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
+  .material .acciones button { flex: 0 0 auto; width: auto; min-height: 0; padding: 6px 16px; }
+  .material b { overflow-wrap: anywhere; }
   .ped-bloque h4 { margin: 0; font-size: .95rem; }
+  .barra { height: 8px; background: var(--borde); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--acento), var(--primario)); border-radius: 999px; }
+  .pasos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .paso { font-size: .75rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--borde); background: var(--campo); color: var(--suave); }
+  .paso.hecho { background: color-mix(in srgb, var(--primario) 14%, transparent); color: var(--texto); }
+  .paso.actual { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); font-weight: 700; }
+  .material { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 8px 10px; margin: 6px 0;
+    border: 1px solid var(--borde); border-radius: 12px; background: var(--campo); }
+  .material b { font-size: .92rem; } .material small { display: block; color: var(--suave); font-size: .78rem; }
+  .material-etapa { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 10px 0 0; }
   @media (max-width: 700px) { .tablero { grid-auto-columns: 82%; } }
 </style>
 </head>
@@ -2295,16 +2311,110 @@
         const pills = [crear('span', { clase: 'pill ' + p.prioridad, texto: p.prioridad })];
         if (p.vencida) pills.push(crear('span', { clase: 'pill vencida', texto: 'Vencida' }));
         else if (p.fecha_limite) pills.push(crear('span', { clase: 'pill', texto: 'Para el ' + fechaCorta(p.fecha_limite) }));
+        if (p.n_adjuntos) pills.push(crear('span', { clase: 'pill', texto: '📎 ' + p.n_adjuntos }));
         if (p.es_mio && d.ve_todo) pills.push(crear('span', { clase: 'pill mia', texto: 'Mía' }));
         col.appendChild(crear('button', { type: 'button', clase: 'pedido', onclick: function () { abrirPedido(p.pedido_id); } }, [
           crear('b', { texto: p.titulo }),
           crear('small', { texto: p.tipo_nombre + ' · ' + (p.ministerio || p.solicitante) }),
           p.responsable ? crear('small', { texto: 'Responsable: ' + p.responsable }) : null,
-          crear('div', { clase: 'fila' }, pills)
+          crear('div', { clase: 'fila' }, pills),
+          p.estado !== 'cancelado' ? barraAvance(p.avance) : null
         ]));
       });
       cont.appendChild(col);
     });
+  }
+
+  function barraAvance(n) {
+    return crear('div', { clase: 'barra', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(n), 'aria-label': 'Avance ' + n + '%' },
+      [crear('i', { style: 'width:' + n + '%' })]);
+  }
+  const ORDEN_ETAPAS = ['solicitado', 'planificacion', 'produccion', 'revision', 'aprobacion_pastoral', 'publicado'];
+
+  async function abrirAdjunto(a) {
+    const ventana = window.open('', '_blank');               // se abre al pulsar, para que iPad y móvil no la bloqueen
+    if (ventana) ventana.document.write('<p style="font-family:sans-serif;padding:16px">Cargando…</p>');
+    try {
+      const r = await api('pedidos_adjunto_abrir', { adj_id: a.adj_id });
+      let url = r.url;
+      if (r.tipo === 'archivo') {
+        const bin = atob(r.base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        url = URL.createObjectURL(new Blob([bytes], { type: r.mime }));
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10 * 60 * 1000);
+      }
+      if (ventana) { try { ventana.opener = null; } catch (e) { /* nada */ } ventana.location.href = url; }
+      else {
+        const m = $('ped-aviso'); m.textContent = '';
+        m.appendChild(crear('a', { href: url, target: '_blank', rel: 'noopener noreferrer', texto: 'Abrir «' + a.titulo + '»' }));
+      }
+    } catch (err) {
+      if (ventana) ventana.close();
+      $('ped-aviso').textContent = err.mensaje || 'No se pudo abrir.';
+    }
+  }
+
+  // Avance, etapas y material de una solicitud
+  function bloqueMaterial(p) {
+    const hijos = [crear('h4', { texto: 'Avance · ' + p.avance + '%' }), barraAvance(p.avance)];
+    const idx = ORDEN_ETAPAS.indexOf(p.estado);
+    hijos.push(crear('div', { clase: 'pasos' }, ORDEN_ETAPAS.map(function (e, i) {
+      const n = p.adjuntos.filter(function (a) { return a.etapa === e; }).length;
+      return crear('span', { clase: 'paso' + (e === p.estado ? ' actual' : (i < idx ? ' hecho' : '')), texto: NOMBRE_ETAPA[e] + (n ? ' · 📎' + n : '') });
+    })));
+
+    hijos.push(crear('h4', { texto: 'Material en uso', style: 'margin-top:10px' }));
+    if (!p.adjuntos.length) hijos.push(crear('div', { clase: 'nota', texto: 'Todavía no hay material.' }));
+    ORDEN_ETAPAS.forEach(function (e) {
+      const lista = p.adjuntos.filter(function (a) { return a.etapa === e; });
+      if (!lista.length) return;
+      hijos.push(crear('div', { clase: 'material-etapa', texto: NOMBRE_ETAPA[e] }));
+      lista.forEach(function (a) {
+        const botones = [crear('button', { type: 'button', texto: 'Abrir', onclick: function () { abrirAdjunto(a); } })];
+        if (a.puede_quitar && !(p.estado === 'publicado' || p.estado === 'cancelado')) {
+          botones.push(crear('button', { type: 'button', clase: 'peligro', texto: 'Quitar', onclick: function () {
+            if (!confirm('¿Quitar «' + a.titulo + '»? Si es un archivo, pasa a la papelera del sistema.')) return;
+            accionPedido('pedidos_adjunto_quitar', { adj_id: a.adj_id, confirmar: true }, 'Material quitado.');
+          } }));
+        }
+        hijos.push(crear('div', { clase: 'material' }, [
+          crear('div', {}, [crear('b', { texto: (a.tipo === 'enlace' ? '🔗 ' : '📎 ') + a.titulo }),
+            crear('small', { texto: a.autor + ' · ' + formatearFecha(a.fecha) + (a.nota ? ' · ' + a.nota : '') })]),
+          crear('div', { clase: 'acciones' }, botones)
+        ]));
+      });
+    });
+
+    if (p.puede_adjuntar) {
+      const selE = crear('select', { 'aria-label': 'Etapa' });
+      ['solicitado', 'planificacion', 'produccion', 'revision', 'aprobacion_pastoral'].forEach(function (e) {
+        const o = crear('option', { value: e, texto: 'Etapa: ' + NOMBRE_ETAPA[e] }); if (e === p.estado) o.selected = true; selE.appendChild(o);
+      });
+      const titulo = crear('input', { type: 'text', maxlength: '120', placeholder: 'Título (ej.: Borrador del cartel)', 'aria-label': 'Título' });
+      const archivo = crear('input', { type: 'file', accept: 'application/pdf,image/png,image/jpeg', 'aria-label': 'Archivo' });
+      const enlace = crear('input', { type: 'url', maxlength: '500', placeholder: 'o pega un enlace (Drive, YouTube, Vimeo, Canva…)', 'aria-label': 'Enlace' });
+      const nota = crear('input', { type: 'text', maxlength: '300', placeholder: 'Nota (opcional)', 'aria-label': 'Nota' });
+      const boton = crear('button', { type: 'button', clase: 'primario', texto: 'Añadir material', onclick: async function () {
+        boton.disabled = true;
+        const aviso = $('ped-aviso'); aviso.textContent = 'Subiendo…';
+        try {
+          const datos = { pedido_id: p.pedido_id, etapa: selE.value, titulo: titulo.value, nota: nota.value };
+          if (enlace.value.trim()) datos.enlace = enlace.value.trim();
+          else if (archivo.files[0]) {
+            if (archivo.files[0].size > 15 * 1024 * 1024) throw { mensaje: 'El archivo pesa más de 15 MB. Para vídeos o archivos grandes usa un enlace.' };
+            datos.base64 = await leerBase64(archivo.files[0]);
+          }
+          await api('pedidos_adjuntar', datos);
+          mensajeApp('Material añadido.', 'ok');
+          await abrirPedido(p.pedido_id);
+          cargarPedidos();
+        } catch (err) { $('ped-aviso').textContent = err.mensaje || 'No se pudo añadir.'; boton.disabled = false; }
+      } });
+      hijos.push(crear('div', { clase: 'ped-bloque' }, [crear('h4', { texto: 'Añadir material' }), selE, titulo, archivo, enlace,
+        crear('div', { clase: 'nota', texto: 'Archivos PDF, PNG o JPG de hasta 15 MB. Los vídeos, como enlace.' }), nota, boton]));
+    }
+    return crear('div', { clase: 'ped-bloque' }, hijos);
   }
 
   // --- Nueva solicitud
@@ -2374,6 +2484,7 @@
     c.appendChild(crear('p', { style: 'white-space:pre-wrap;margin:10px 0', texto: p.descripcion || '' }));
 
     const aviso = crear('div', { id: 'ped-aviso', clase: 'nota', role: 'status' });
+    c.appendChild(bloqueMaterial(p));
 
     // Aprobación pastoral
     if (p.puede_decidir) {
@@ -2399,13 +2510,16 @@
       const selP = crear('select', { id: 'pm-prio' });
       ['alta', 'media', 'baja'].forEach(function (x) { const o = crear('option', { value: x, texto: 'Prioridad ' + x }); if (x === p.prioridad) o.selected = true; selP.appendChild(o); });
       const lim = crear('input', { type: 'date', value: p.fecha_limite || '' });
+      const avTxt = crear('b', { texto: 'Avance: ' + p.avance + '%' });
+      const av = crear('input', { type: 'range', min: '0', max: '100', step: '5', value: String(p.avance), 'aria-label': 'Avance' });
+      av.addEventListener('input', function () { avTxt.textContent = 'Avance: ' + av.value + '%'; });
       c.appendChild(crear('div', { clase: 'ped-bloque' }, [
         crear('h4', { texto: 'Mover de etapa' }), selE, nota,
         crear('button', { type: 'button', clase: 'primario', texto: 'Mover', onclick: function () { accionPedido('pedidos_mover', { pedido_id: p.pedido_id, a_estado: selE.value, nota: nota.value }, 'Solicitud movida.'); } })
       ]));
       c.appendChild(crear('div', { clase: 'ped-bloque' }, [
-        crear('h4', { texto: 'Organización' }), selR, selP, lim,
-        crear('button', { type: 'button', texto: 'Guardar', onclick: function () { accionPedido('pedidos_actualizar', { pedido_id: p.pedido_id, responsable_email: selR.value, prioridad: selP.value, fecha_limite: lim.value }, 'Cambios guardados.'); } })
+        crear('h4', { texto: 'Organización' }), selR, selP, lim, avTxt, av,
+        crear('button', { type: 'button', texto: 'Guardar', onclick: function () { accionPedido('pedidos_actualizar', { pedido_id: p.pedido_id, responsable_email: selR.value, prioridad: selP.value, fecha_limite: lim.value, avance: av.value }, 'Cambios guardados.'); } })
       ]));
     }
 
@@ -2413,7 +2527,7 @@
     const com = crear('textarea', { rows: '2', maxlength: '600', placeholder: 'Escribe un comentario…' });
     const lineas = p.historial.map(function (h) {
       const que = h.accion === 'comentario' ? 'comentó' : h.accion === 'movida' ? 'movió a ' + h.a : h.accion === 'creada' ? 'creó la solicitud' :
-        h.accion === 'aprobada' ? 'aprobó' : h.accion === 'rechazada' ? 'pidió cambios' : h.accion === 'cancelada' ? 'canceló' : 'actualizó';
+        h.accion === 'material' ? 'añadió material' : h.accion === 'material_quitado' ? 'quitó material' : h.accion === 'aprobada' ? 'aprobó' : h.accion === 'rechazada' ? 'pidió cambios' : h.accion === 'cancelada' ? 'canceló' : 'actualizó';
       return crear('div', { clase: 'ped-linea' }, [
         crear('b', { texto: h.autor + ' ' + que }),
         h.nota ? crear('div', { texto: h.nota }) : null,
