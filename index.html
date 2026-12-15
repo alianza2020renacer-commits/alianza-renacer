@@ -394,6 +394,33 @@
   .chip button { padding: 2px 9px; min-height: 28px; border-radius: 999px; line-height: 1; }
   .etiqueta.pendiente { color: #fff; background: #c0392b; border-color: #c0392b; font-weight: 700; }
   .etiqueta.resuelta { color: #fff; background: #1d7a46; border-color: #1d7a46; font-weight: 700; }
+  /* Fase 16 · Solicitudes */
+  .ped-barra { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+  .tablero { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto;
+    padding-bottom: 10px; scroll-snap-type: x proximity; align-items: start; }
+  .columna { background: var(--campo); border: 1px solid var(--borde); border-radius: 18px; padding: 10px; scroll-snap-align: start; min-height: 120px; }
+  .columna h3 { font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: var(--suave); display: flex; justify-content: space-between; padding: 2px 6px 8px; }
+  .columna .vacia { color: var(--suave); font-size: .85rem; padding: 6px; }
+  .pedido { display: block; width: 100%; text-align: left; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(24, 45, 80, .06); color: var(--texto); }
+  .pedido b { display: block; font-size: .95rem; margin-bottom: 4px; }
+  .pedido small { display: block; color: var(--suave); font-size: .8rem; }
+  .pedido .fila { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .pill { font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--campo); color: var(--suave); border: 1px solid var(--borde); }
+  .pill.alta { background: #c0392b; color: #fff; border-color: #c0392b; }
+  .pill.media { background: #f0b34a; color: #4a3200; border-color: #f0b34a; }
+  .pill.baja { background: var(--campo); }
+  .pill.vencida { background: #c0392b; color: #fff; border-color: #c0392b; }
+  .pill.mia { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+  dialog.ped-dialogo { width: min(640px, 94vw); max-height: 90vh; overflow: auto; border: 1px solid var(--borde); border-radius: 22px;
+    background: var(--tarjeta); color: var(--texto); padding: 18px; }
+  dialog.ped-dialogo::backdrop { background: rgba(10, 20, 40, .55); }
+  .ped-cierre { float: right; }
+  .ped-linea { border-left: 3px solid var(--borde); padding: 2px 0 2px 12px; margin: 6px 0; font-size: .9rem; }
+  .ped-linea small { color: var(--suave); display: block; }
+  .ped-bloque { border-top: 1px solid var(--borde); margin-top: 14px; padding-top: 12px; display: grid; gap: 8px; }
+  .ped-bloque h4 { margin: 0; font-size: .95rem; }
+  @media (max-width: 700px) { .tablero { grid-auto-columns: 82%; } }
 </style>
 </head>
 <body>
@@ -635,6 +662,37 @@
       </div>
     </section>
 
+    <!-- Solicitudes (Fase 16) -->
+    <section id="vista-pedidos" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Solicitudes</h2><div id="ped-sub" class="nota" style="margin:2px 0 0"></div></div>
+        <button id="ped-nueva" class="primario" type="button" hidden>+ Nueva solicitud</button>
+      </div>
+      <div id="ped-tablero" class="tablero" aria-live="polite"></div>
+    </section>
+
+    <dialog id="ped-nuevo" class="ped-dialogo">
+      <button id="ped-nuevo-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2>Nueva solicitud</h2>
+      <p class="nota" style="margin-top:4px">Cuéntanos qué necesitas. No escribas datos personales de nadie (teléfonos, direcciones…).</p>
+      <div class="formulario-doc">
+        <label>¿Qué necesitas?<select id="pn-tipo"></select></label>
+        <label>Título<input id="pn-titulo" type="text" maxlength="120" placeholder="Ej.: Cartel del campamento de jóvenes"></label>
+        <label>Ministerio<input id="pn-ministerio" type="text" maxlength="60" placeholder="Ej.: Jóvenes"></label>
+        <label>Detalles (qué, para quién, textos, dónde se usará…)<textarea id="pn-desc" rows="5" maxlength="1500"></textarea></label>
+        <label><span>Fecha del evento <small id="pn-evento-ayuda"></small></span><input id="pn-evento" type="date"></label>
+        <label>¿Para cuándo lo necesitas?<input id="pn-limite" type="date"></label>
+        <label id="pn-prio-fila" hidden>Prioridad<select id="pn-prio"><option value="media">Media</option><option value="alta">Alta</option><option value="baja">Baja</option></select></label>
+        <button id="pn-enviar" class="primario grande" type="button">ENVIAR SOLICITUD</button>
+        <div id="pn-estado" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
+    <dialog id="ped-detalle" class="ped-dialogo">
+      <button id="ped-detalle-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <div id="ped-detalle-cuerpo"></div>
+    </dialog>
+
     <!-- Preparación del domingo -->
     <section id="vista-preparacion" class="vista" hidden>
       <div class="tarjeta">
@@ -873,7 +931,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
   };
 
@@ -912,6 +970,7 @@
     'modulo:presencia': 'Hojas de presencia musical',
     'modulo:repertorios': 'Arma el repertorio y genera el PDF',
     'modulo:comunicaciones': 'Avisos y comunicaciones del equipo',
+    'modulo:com_solicitudes': 'Pide diseños, vídeos o eventos y sigue su estado',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -973,6 +1032,7 @@
       const id = vista.substring(7);
       if (id === 'repertorios') { $('vista-repertorios').hidden = false; cargarRepertorios(); }
       else if (id === 'comunicaciones') { $('vista-comunicaciones').hidden = false; cargarComunicaciones(); }
+      else if (id === 'com_solicitudes') { $('vista-pedidos').hidden = false; cargarPedidos(); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
     }
   }
@@ -2196,6 +2256,189 @@
   $('boton-salir').addEventListener('click', function () { cerrarSesion(''); });
   $('boton-crear').addEventListener('click', crearAdmin);
   $('boton-probar').addEventListener('click', probarPermiso);
+
+  // ---------- Solicitudes a Comunicación (Fase 16) ----------
+  const ped = { datos: null, abierto: null };
+  const NOMBRE_ETAPA = { solicitado: 'Solicitado', planificacion: 'Planificación', produccion: 'Producción', revision: 'Revisión',
+                         aprobacion_pastoral: 'Aprobación pastoral', publicado: 'Publicado', cancelado: 'Cancelado' };
+
+  function fechaCorta(t) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || '');
+    if (!m) return '';
+    return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  }
+
+  async function cargarPedidos() {
+    $('ped-tablero').textContent = 'Cargando…';
+    try {
+      await apiRapida('pedidos_listar', {}, 'pedidos', function (d) { ped.datos = d; pintarTablero(); });
+    } catch (err) {
+      $('ped-tablero').textContent = '';
+      mensajeApp(err.mensaje || 'No se pudieron cargar las solicitudes.', 'error');
+    }
+  }
+
+  function pintarTablero() {
+    const d = ped.datos;
+    $('ped-nueva').hidden = !d.puede_crear;
+    $('ped-sub').textContent = d.ve_todo ? 'Todas las solicitudes' : 'Tus solicitudes';
+    const cont = $('ped-tablero');
+    cont.textContent = '';
+    const etapas = d.etapas.concat([{ id: 'cancelado', nombre: 'Canceladas' }]).filter(function (e) {
+      return e.id !== 'cancelado' || d.pedidos.some(function (p) { return p.estado === 'cancelado'; });
+    });
+    etapas.forEach(function (e) {
+      const lista = d.pedidos.filter(function (p) { return p.estado === e.id; });
+      const col = crear('div', { clase: 'columna' }, [crear('h3', {}, [crear('span', { texto: e.nombre }), crear('span', { texto: String(lista.length) })])]);
+      if (!lista.length) col.appendChild(crear('div', { clase: 'vacia', texto: 'Nada por aquí' }));
+      lista.forEach(function (p) {
+        const pills = [crear('span', { clase: 'pill ' + p.prioridad, texto: p.prioridad })];
+        if (p.vencida) pills.push(crear('span', { clase: 'pill vencida', texto: 'Vencida' }));
+        else if (p.fecha_limite) pills.push(crear('span', { clase: 'pill', texto: 'Para el ' + fechaCorta(p.fecha_limite) }));
+        if (p.es_mio && d.ve_todo) pills.push(crear('span', { clase: 'pill mia', texto: 'Mía' }));
+        col.appendChild(crear('button', { type: 'button', clase: 'pedido', onclick: function () { abrirPedido(p.pedido_id); } }, [
+          crear('b', { texto: p.titulo }),
+          crear('small', { texto: p.tipo_nombre + ' · ' + (p.ministerio || p.solicitante) }),
+          p.responsable ? crear('small', { texto: 'Responsable: ' + p.responsable }) : null,
+          crear('div', { clase: 'fila' }, pills)
+        ]));
+      });
+      cont.appendChild(col);
+    });
+  }
+
+  // --- Nueva solicitud
+  function abrirNuevoPedido() {
+    const d = ped.datos;
+    const selT = $('pn-tipo'); selT.textContent = '';
+    d.tipos.forEach(function (t) { selT.appendChild(crear('option', { value: t.id, texto: t.nombre })); });
+    ['pn-titulo', 'pn-desc', 'pn-evento', 'pn-limite'].forEach(function (id) { $(id).value = ''; });
+    if (!$('pn-ministerio').value) $('pn-ministerio').value = '';
+    $('pn-prio-fila').hidden = !d.puede_gestionar;
+    $('pn-prio').value = 'media';
+    $('pn-estado').textContent = '';
+    actualizarAyudaEvento();
+    $('ped-nuevo').showModal();
+  }
+  function actualizarAyudaEvento() { $('pn-evento-ayuda').textContent = $('pn-tipo').value === 'evento' ? '(obligatoria)' : '(si hay)'; }
+
+  async function enviarPedido() {
+    const b = $('pn-enviar'); b.disabled = true;
+    $('pn-estado').textContent = 'Enviando…';
+    try {
+      await api('pedidos_crear', {
+        tipo: $('pn-tipo').value, titulo: $('pn-titulo').value, ministerio: $('pn-ministerio').value, descripcion: $('pn-desc').value,
+        fecha_evento: $('pn-evento').value, fecha_limite: $('pn-limite').value, prioridad: $('pn-prio').value
+      });
+      $('ped-nuevo').close();
+      mensajeApp('Solicitud enviada. Te avisaremos cuando avance.', 'ok');
+      cargarPedidos();
+    } catch (err) {
+      $('pn-estado').textContent = err.mensaje || 'No se pudo enviar.';
+    } finally { b.disabled = false; }
+  }
+
+  // --- Detalle
+  async function abrirPedido(id) {
+    ped.abierto = id;
+    const cuerpo = $('ped-detalle-cuerpo');
+    cuerpo.textContent = 'Cargando…';
+    if (!$('ped-detalle').open) $('ped-detalle').showModal();
+    try {
+      pintarDetalle(await api('pedidos_obtener', { pedido_id: id }));
+    } catch (err) { cuerpo.textContent = err.mensaje || 'No se pudo abrir la solicitud.'; }
+  }
+
+  function filaDato(t, v) { return v ? crear('div', { clase: 'nota', style: 'margin:2px 0' }, [crear('b', { texto: t + ': ' }), document.createTextNode(v)]) : null; }
+
+  async function accionPedido(nombre, datos, textoOk) {
+    try {
+      await api(nombre, datos);
+      mensajeApp(textoOk, 'ok');
+      await abrirPedido(ped.abierto);
+      cargarPedidos();
+    } catch (err) { $('ped-aviso').textContent = err.mensaje || 'No se pudo hacer.'; }
+  }
+
+  function pintarDetalle(p) {
+    const d = ped.datos || {};
+    const c = $('ped-detalle-cuerpo');
+    c.textContent = '';
+    c.appendChild(crear('h2', { texto: p.titulo }));
+    const pills = [crear('span', { clase: 'pill', texto: NOMBRE_ETAPA[p.estado] || p.estado }), crear('span', { clase: 'pill ' + p.prioridad, texto: p.prioridad })];
+    if (p.vencida) pills.push(crear('span', { clase: 'pill vencida', texto: 'Vencida' }));
+    c.appendChild(crear('div', { clase: 'fila', style: 'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0' }, pills));
+    [filaDato('Tipo', p.tipo_nombre), filaDato('Pide', p.solicitante + (p.ministerio ? ' · ' + p.ministerio : '')),
+     filaDato('Evento', p.fecha_evento ? fechaLarga(p.fecha_evento) : ''), filaDato('Para el', p.fecha_limite ? fechaLarga(p.fecha_limite) : ''),
+     filaDato('Responsable', p.responsable), filaDato('Aprobada por', p.aprobado_por)].forEach(function (x) { if (x) c.appendChild(x); });
+    c.appendChild(crear('p', { style: 'white-space:pre-wrap;margin:10px 0', texto: p.descripcion || '' }));
+
+    const aviso = crear('div', { id: 'ped-aviso', clase: 'nota', role: 'status' });
+
+    // Aprobación pastoral
+    if (p.puede_decidir) {
+      const nota = crear('textarea', { id: 'pd-nota', rows: '2', maxlength: '600', placeholder: 'Comentario (obligatorio si pides cambios)' });
+      c.appendChild(crear('div', { clase: 'ped-bloque' }, [
+        crear('h4', { texto: 'Tu decisión' }), nota,
+        crear('div', { clase: 'acciones' }, [
+          crear('button', { type: 'button', clase: 'primario', texto: '✓ Aprobar', onclick: function () { accionPedido('pedidos_decidir', { pedido_id: p.pedido_id, decision: 'aprobar', nota: nota.value }, 'Solicitud aprobada.'); } }),
+          crear('button', { type: 'button', texto: 'Pedir cambios', onclick: function () { accionPedido('pedidos_decidir', { pedido_id: p.pedido_id, decision: 'rechazar', nota: nota.value }, 'Se han pedido cambios.'); } })
+        ])
+      ]));
+    }
+
+    // Gestión del equipo
+    if (p.puede_mover) {
+      const selE = crear('select', { id: 'pm-etapa' });
+      ['solicitado', 'planificacion', 'produccion', 'revision', 'aprobacion_pastoral'].forEach(function (e) {
+        const o = crear('option', { value: e, texto: NOMBRE_ETAPA[e] }); if (e === p.estado) o.selected = true; selE.appendChild(o);
+      });
+      const nota = crear('input', { type: 'text', maxlength: '600', placeholder: 'Nota (opcional)' });
+      const selR = crear('select', { id: 'pm-resp' }, [crear('option', { value: '', texto: 'Sin responsable' })]);
+      (d.gestores || []).forEach(function (g) { const o = crear('option', { value: g.email, texto: g.nombre }); if (g.email === p.responsable_email) o.selected = true; selR.appendChild(o); });
+      const selP = crear('select', { id: 'pm-prio' });
+      ['alta', 'media', 'baja'].forEach(function (x) { const o = crear('option', { value: x, texto: 'Prioridad ' + x }); if (x === p.prioridad) o.selected = true; selP.appendChild(o); });
+      const lim = crear('input', { type: 'date', value: p.fecha_limite || '' });
+      c.appendChild(crear('div', { clase: 'ped-bloque' }, [
+        crear('h4', { texto: 'Mover de etapa' }), selE, nota,
+        crear('button', { type: 'button', clase: 'primario', texto: 'Mover', onclick: function () { accionPedido('pedidos_mover', { pedido_id: p.pedido_id, a_estado: selE.value, nota: nota.value }, 'Solicitud movida.'); } })
+      ]));
+      c.appendChild(crear('div', { clase: 'ped-bloque' }, [
+        crear('h4', { texto: 'Organización' }), selR, selP, lim,
+        crear('button', { type: 'button', texto: 'Guardar', onclick: function () { accionPedido('pedidos_actualizar', { pedido_id: p.pedido_id, responsable_email: selR.value, prioridad: selP.value, fecha_limite: lim.value }, 'Cambios guardados.'); } })
+      ]));
+    }
+
+    // Recorrido y comentarios
+    const com = crear('textarea', { rows: '2', maxlength: '600', placeholder: 'Escribe un comentario…' });
+    const lineas = p.historial.map(function (h) {
+      const que = h.accion === 'comentario' ? 'comentó' : h.accion === 'movida' ? 'movió a ' + h.a : h.accion === 'creada' ? 'creó la solicitud' :
+        h.accion === 'aprobada' ? 'aprobó' : h.accion === 'rechazada' ? 'pidió cambios' : h.accion === 'cancelada' ? 'canceló' : 'actualizó';
+      return crear('div', { clase: 'ped-linea' }, [
+        crear('b', { texto: h.autor + ' ' + que }),
+        h.nota ? crear('div', { texto: h.nota }) : null,
+        crear('small', { texto: formatearFecha(h.fecha) })
+      ]);
+    });
+    const botonCom = crear('button', { type: 'button', texto: 'Comentar', onclick: function () {
+      accionPedido('pedidos_comentar', { pedido_id: p.pedido_id, nota: com.value }, 'Comentario enviado.');
+    } });
+    c.appendChild(crear('div', { clase: 'ped-bloque' }, [crear('h4', { texto: 'Recorrido' })].concat(lineas, [com, botonCom])));
+
+    if (p.puede_cancelar) {
+      c.appendChild(crear('div', { clase: 'ped-bloque' }, [crear('button', { type: 'button', texto: 'Cancelar esta solicitud', onclick: function () {
+        if (!confirm('¿Cancelar esta solicitud?')) return;
+        accionPedido('pedidos_cancelar', { pedido_id: p.pedido_id, confirmar: true }, 'Solicitud cancelada.');
+      } })]));
+    }
+    c.appendChild(aviso);
+  }
+
+  $('ped-nueva').addEventListener('click', abrirNuevoPedido);
+  $('pn-tipo').addEventListener('change', actualizarAyudaEvento);
+  $('pn-enviar').addEventListener('click', enviarPedido);
+  $('ped-nuevo-cerrar').addEventListener('click', function () { $('ped-nuevo').close(); });
+  $('ped-detalle-cerrar').addEventListener('click', function () { $('ped-detalle').close(); });
 
   window.addEventListener('load', function () {
     prepararGoogle();
