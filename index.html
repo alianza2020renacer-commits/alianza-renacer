@@ -1124,6 +1124,7 @@
   const $ = (id) => document.getElementById(id);
   const CLAVE_TOKEN = 'ar_token';
   const ACCIONES = ['ver', 'crear', 'modificar', 'sustituir', 'eliminar'];
+  function accionesDe(mod) { return mod.modulo_id === 'biblioteca' ? ['ver'] : ACCIONES; }
   const ETIQUETA = { ver: 'Ver', crear: 'Crear', modificar: 'Modificar', sustituir: 'Sustituir', eliminar: 'Eliminar' };
   const estado = {
     token: null, usuario: null, roles: [],
@@ -1347,10 +1348,10 @@
   function construirPestanas() {
     $('pestanas').textContent = '';
     agregarPestana('inicio', 'Inicio');
-    const hayRep = estado.modulos.some(function (m) { return m.modulo_id === 'repertorios'; });
-    if (hayRep) agregarPestana('biblioteca', 'Biblioteca');
+    const hayBib = estado.modulos.some(function (m) { return m.modulo_id === 'biblioteca'; });
+    if (hayBib) agregarPestana('biblioteca', 'Biblioteca');
     estado.modulos.forEach(function (m) {
-      if (m.modulo_id !== 'administracion') agregarPestana('modulo:' + m.modulo_id, m.nombre);
+      if (m.modulo_id !== 'administracion' && m.modulo_id !== 'biblioteca') agregarPestana('modulo:' + m.modulo_id, m.nombre);
     });
     if (estado.usuario.esAdminGeneral) {
       agregarPestana('preparacion', 'Preparación domingo');
@@ -1635,7 +1636,7 @@
       const p = permisosDeRol(estado.sel.rol, mod.modulo_id);
       tarjetaRol.appendChild(crear('div', { clase: 'perm-fila' }, [
         crear('strong', { texto: mod.nombre }),
-        crear('div', { clase: 'perm-checks' }, ACCIONES.map(function (a) {
+        crear('div', { clase: 'perm-checks' }, accionesDe(mod).map(function (a) {
           return casilla(ETIQUETA[a], esGeneral ? true : !!p[a], esGeneral, false, function (v, input) {
             guardarRol(estado.sel.rol, mod.modulo_id, a, v, input);
           });
@@ -1669,7 +1670,7 @@
       editables.forEach(function (mod) {
         tarjetaUsu.appendChild(crear('div', { clase: 'perm-fila' }, [
           crear('strong', { texto: mod.nombre }),
-          crear('div', { clase: 'perm-checks' }, ACCIONES.map(function (a) {
+          crear('div', { clase: 'perm-checks' }, accionesDe(mod).map(function (a) {
             const e = efectivoUsuario(u, mod.modulo_id, a);
             return casilla(ETIQUETA[a], e.valor, false, e.excepcion, function (v, input) {
               guardarExcepcion(u, mod.modulo_id, a, v, e.base, input);
@@ -2769,7 +2770,7 @@
       'Si una pantalla no te deja editar, es porque tu rol solo permite verla. Es normal y es por seguridad.',
       'Si necesitas más permisos, díselo al administrador: él decide qué puede hacer cada persona.',
       'Todo lo importante (subir, sustituir, eliminar) queda anotado en el historial.'] },
-    { id: 'biblioteca', vista: 'biblioteca', modulo: 'repertorios', ic: '🎵', t: 'Biblioteca de canciones', q: 'Todas las canciones con su letra, chart y presencia en un solo sitio.', p: [
+    { id: 'biblioteca', vista: 'biblioteca', modulo: 'biblioteca', ic: '🎵', t: 'Biblioteca de canciones', q: 'Todas las canciones con su letra, chart y presencia en un solo sitio.', p: [
       'Busca por título o por intérprete. Filtra por categoría o por completas/incompletas.',
       'Cada canción muestra botones para abrir la Letra, el Chart (por tono) y la Presencia.',
       'Una canción es «Completa» cuando tiene letra, chart con intérprete y presencia. Lo que falta sale en rojo.',
