@@ -395,6 +395,29 @@
   .etiqueta.pendiente { color: #fff; background: #c0392b; border-color: #c0392b; font-weight: 700; }
   .etiqueta.resuelta { color: #fff; background: #1d7a46; border-color: #1d7a46; font-weight: 700; }
   /* Fase 16 · Solicitudes */
+  /* Fase 18: publicaciones y recursos */
+  .oc-campos label.check { display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--texto); font-size: 1rem; }
+  .oc-campos label.check input { width: auto; }
+  .pub-mes { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 16px 0 6px; }
+  .pub-tarjeta { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--tarjeta); border: 1px solid var(--borde);
+    border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+  .pub-tarjeta.vencida { border-color: #c0392b; }
+  .pub-dia { text-align: center; line-height: 1.1; background: var(--campo); border-radius: 12px; padding: 6px 0; }
+  .pub-dia strong { display: block; font-size: 1.4rem; color: var(--primario); }
+  .pub-dia small { color: var(--suave); text-transform: uppercase; font-size: .68rem; }
+  .pub-cuerpo { display: grid; gap: 6px; min-width: 0; }
+  .pub-cuerpo h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+  .pub-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pub-meta { font-size: .85rem; color: var(--suave); }
+  .pub-acc { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pub-acc select { width: auto; min-height: 0; padding: 4px 8px; font-size: .85rem; }
+  .pub-acc button { padding: 4px 10px; min-height: 0; font-size: .85rem; }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+  .rec-card { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 12px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .rec-card .ico { font-size: 1.8rem; }
+  .rec-card h3 { margin: 0; font-size: .95rem; overflow-wrap: anywhere; }
+  .rec-card .acc { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rec-card .acc button { padding: 4px 10px; min-height: 0; font-size: .85rem; }
   /* Orden del culto (Fase 17) */
   .oc-tarjeta { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; text-align: left; width: 100%;
     background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; color: var(--texto); }
@@ -744,6 +767,68 @@
       <div id="ped-detalle-cuerpo"></div>
     </dialog>
 
+    <!-- Calendario de publicaciones (Fase 18) -->
+    <section id="vista-publicaciones" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Calendario de publicaciones</h2><div class="nota" style="margin:2px 0 0">Qué se publica, dónde, cuándo y para cuándo debe estar el diseño</div></div>
+        <button id="pub-nueva" class="primario" type="button" hidden>+ Nueva publicación</button>
+      </div>
+      <div class="oc-campos">
+        <label>Estado<select id="pub-f-estado"></select></label>
+        <label>Canal<select id="pub-f-canal"></select></label>
+        <label class="check" style="flex-direction:row;align-items:center;gap:6px;color:inherit"><input id="pub-f-mias" type="checkbox"><span>Solo las mías</span></label>
+      </div>
+      <div id="pub-lista" aria-live="polite"></div>
+    </section>
+
+    <dialog id="pub-dialogo" class="ped-dialogo">
+      <button id="pub-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2 id="pub-titulo-dialogo">Publicación</h2>
+      <div class="formulario-doc">
+        <label>¿Qué se publica?<input id="pub-titulo" type="text" maxlength="120" placeholder="Ej.: Cartel del campamento de jóvenes"></label>
+        <label>Canal<select id="pub-canal"></select></label>
+        <label>Fecha de publicación<input id="pub-fecha" type="date"></label>
+        <label>Entrega del diseño (opcional)<input id="pub-entrega" type="date"></label>
+        <label>Prioridad<select id="pub-prio"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label>
+        <label>Estado<select id="pub-estado"></select></label>
+        <label>Responsable<select id="pub-resp"></select></label>
+        <label>Notas<textarea id="pub-notas" rows="3" maxlength="600"></textarea></label>
+        <label>Enlace (Canva, Drive, YouTube…)<input id="pub-enlace" type="url" maxlength="500" placeholder="https://"></label>
+        <button id="pub-guardar" class="primario grande" type="button">GUARDAR</button>
+        <button id="pub-eliminar" type="button" hidden>Eliminar</button>
+        <div id="pub-estado-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
+    <!-- Banco de recursos (Fase 18) -->
+    <section id="vista-recursos" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Banco de recursos</h2><div class="nota" style="margin:2px 0 0">Logos, fondos, carteles y vídeos listos para usar</div></div>
+        <button id="rec-nuevo" class="primario" type="button" hidden>+ Añadir recurso</button>
+      </div>
+      <div class="oc-campos">
+        <label>Buscar<input id="rec-buscar" type="text" maxlength="60" placeholder="Título o nota"></label>
+        <label>Categoría<select id="rec-f-cat"></select></label>
+      </div>
+      <div id="rec-grid" class="rec-grid" aria-live="polite"></div>
+    </section>
+
+    <dialog id="rec-dialogo" class="ped-dialogo">
+      <button id="rec-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2 id="rec-titulo-dialogo">Añadir recurso</h2>
+      <div class="formulario-doc">
+        <label>Título<input id="rec-titulo" type="text" maxlength="120" placeholder="Ej.: Logo ACYM Renacer azul"></label>
+        <label>Categoría<select id="rec-cat"></select></label>
+        <label>Nota (opcional)<input id="rec-nota" type="text" maxlength="300"></label>
+        <div id="rec-origen">
+          <label>Archivo (PDF, PNG o JPG, máx. 15 MB)<input id="rec-archivo" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"></label>
+          <label>…o un enlace (vídeos: Drive, YouTube, Vimeo, Canva, Frame.io)<input id="rec-enlace" type="url" maxlength="500" placeholder="https://"></label>
+        </div>
+        <button id="rec-guardar" class="primario grande" type="button">GUARDAR</button>
+        <div id="rec-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
     <!-- Orden del culto (Fase 17) -->
     <section id="vista-orden" class="vista" hidden>
       <div id="oc-lista-vista">
@@ -1006,7 +1091,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
   };
 
@@ -1047,6 +1132,8 @@
     'modulo:comunicaciones': 'Avisos y comunicaciones del equipo',
     'modulo:com_solicitudes': 'Pide diseños, vídeos o eventos y sigue su estado',
     'modulo:com_orden_culto': 'Programa del culto por bloques, con PDF',
+    'modulo:com_publicaciones': 'Qué se publica, dónde y para cuándo',
+    'modulo:com_recursos': 'Logos, fondos, carteles y vídeos listos para usar',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -1110,6 +1197,8 @@
       else if (id === 'comunicaciones') { $('vista-comunicaciones').hidden = false; cargarComunicaciones(); }
       else if (id === 'com_solicitudes') { $('vista-pedidos').hidden = false; cargarPedidos(); }
       else if (id === 'com_orden_culto') { $('vista-orden').hidden = false; cargarOrdenes(); }
+      else if (id === 'com_publicaciones') { $('vista-publicaciones').hidden = false; cargarPublicaciones(); }
+      else if (id === 'com_recursos') { $('vista-recursos').hidden = false; cargarRecursos(); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
     }
   }
@@ -2343,6 +2432,202 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || '');
     if (!m) return '';
     return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  }
+
+  // ---------- Fase 18: Calendario de publicaciones y Banco de recursos ----------
+  const pb = { datos: null, edit: null, iniciado: false };
+  const rc = { datos: null, edit: null, iniciado: false };
+  const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const DIAS_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+  function fechaPartes(t) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3], 12); return { d: d, dia: d.getDate(), mes: d.getMonth(), anio: d.getFullYear(), sem: d.getDay() }; }
+  function fechaCorta18(t) { const p = fechaPartes(t); return p ? p.dia + ' ' + MESES_L[p.mes].substring(0, 3) : ''; }
+
+  function opcionesSelect(sel, lista, todas) {
+    const previo = sel.value; sel.textContent = '';
+    if (todas) sel.appendChild(crear('option', { value: '', texto: todas }));
+    lista.forEach(function (x) { sel.appendChild(crear('option', { value: x.id, texto: x.nombre })); });
+    if (previo && Array.prototype.some.call(sel.options, function (o) { return o.value === previo; })) sel.value = previo;
+  }
+
+  function iniciarPublicaciones() {
+    if (pb.iniciado) return; pb.iniciado = true;
+    ['pub-f-estado', 'pub-f-canal', 'pub-f-mias'].forEach(function (id) { $(id).addEventListener('change', pintarPublicaciones); });
+    $('pub-nueva').addEventListener('click', function () { abrirPublicacion(null); });
+    $('pub-cerrar').addEventListener('click', function () { $('pub-dialogo').close(); });
+    $('pub-guardar').addEventListener('click', guardarPublicacion);
+    $('pub-eliminar').addEventListener('click', eliminarPublicacion);
+  }
+
+  async function cargarPublicaciones() {
+    iniciarPublicaciones();
+    $('pub-lista').textContent = 'Cargando…';
+    try { await apiRapida('publicaciones_listar', {}, 'publicaciones', function (d) { pb.datos = d; prepararFiltrosPub(); pintarPublicaciones(); }); }
+    catch (err) { $('pub-lista').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el calendario.', 'error'); }
+  }
+
+  function prepararFiltrosPub() {
+    const d = pb.datos;
+    opcionesSelect($('pub-f-estado'), d.estados, 'Todos los estados');
+    opcionesSelect($('pub-f-canal'), d.canales, 'Todos los canales');
+    $('pub-nueva').hidden = !d.puede_crear;
+  }
+
+  function pintarPublicaciones() {
+    const d = pb.datos, cont = $('pub-lista'); cont.textContent = '';
+    const fe = $('pub-f-estado').value, fc = $('pub-f-canal').value, mias = $('pub-f-mias').checked;
+    const lista = d.publicaciones.filter(function (p) { return (!fe || p.estado === fe) && (!fc || p.canal === fc) && (!mias || p.es_mia); });
+    if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: d.puede_crear ? 'No hay publicaciones. Pulsa «Nueva publicación».' : 'No hay publicaciones planificadas.' })); return; }
+    const nombreEstado = {}; d.estados.forEach(function (e) { nombreEstado[e.id] = e.nombre; });
+    let mesActual = '';
+    lista.forEach(function (p) {
+      const f = fechaPartes(p.fecha_publicacion);
+      const mes = f ? MESES_L[f.mes] + ' ' + f.anio : 'Sin fecha';
+      if (mes !== mesActual) { mesActual = mes; cont.appendChild(crear('div', { clase: 'pub-mes', texto: mes })); }
+      const pills = [crear('span', { clase: 'pill', texto: p.canal_nombre }), crear('span', { clase: 'pill ' + p.prioridad, texto: p.prioridad })];
+      if (p.vencida) pills.push(crear('span', { clase: 'pill vencida', texto: 'Entrega vencida' }));
+      if (p.es_mia) pills.push(crear('span', { clase: 'pill mia', texto: 'Mía' }));
+      const meta = [];
+      if (p.fecha_entrega) meta.push('Entrega del diseño: ' + fechaCorta18(p.fecha_entrega));
+      meta.push(p.responsable ? 'Responsable: ' + p.responsable : 'Sin responsable');
+      const cuerpo = crear('div', { clase: 'pub-cuerpo' }, [crear('h3', { texto: p.titulo }), crear('div', { clase: 'pub-pills' }, pills), crear('div', { clase: 'pub-meta', texto: meta.join(' · ') })]);
+      if (p.notas) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: p.notas }));
+      const acc = crear('div', { clase: 'pub-acc' });
+      if (d.puede_editar) {
+        const sel = crear('select', { 'aria-label': 'Estado' }, d.estados.map(function (e) { return crear('option', { value: e.id, texto: e.nombre }); }));
+        sel.value = p.estado;
+        sel.addEventListener('change', async function () {
+          try { await api('publicaciones_estado', { pub_id: p.pub_id, estado: sel.value }); p.estado = sel.value; mensajeApp('Estado actualizado.', 'ok'); }
+          catch (err) { sel.value = p.estado; mensajeApp(err.mensaje || 'No se pudo cambiar el estado.', 'error'); }
+        });
+        acc.appendChild(sel);
+      } else acc.appendChild(crear('span', { clase: 'pill', texto: nombreEstado[p.estado] || p.estado }));
+      if (p.enlace) acc.appendChild(crear('a', { href: p.enlace, target: '_blank', rel: 'noopener noreferrer', texto: 'Abrir enlace' }));
+      acc.appendChild(crear('button', { type: 'button', texto: d.puede_editar ? 'Editar' : 'Ver', onclick: function () { abrirPublicacion(p); } }));
+      cuerpo.appendChild(acc);
+      cont.appendChild(crear('div', { clase: 'pub-tarjeta' + (p.vencida ? ' vencida' : '') }, [
+        crear('div', { clase: 'pub-dia' }, [crear('strong', { texto: f ? String(f.dia) : '—' }), crear('small', { texto: f ? DIAS_C[f.sem] : '' })]), cuerpo]));
+    });
+  }
+
+  function abrirPublicacion(p) {
+    const d = pb.datos; pb.edit = p;
+    opcionesSelect($('pub-canal'), d.canales); opcionesSelect($('pub-estado'), d.estados);
+    const rs = $('pub-resp'); rs.textContent = ''; rs.appendChild(crear('option', { value: '', texto: 'Sin asignar' }));
+    d.gestores.forEach(function (g) { rs.appendChild(crear('option', { value: g.email, texto: g.nombre })); });
+    $('pub-titulo-dialogo').textContent = p ? (d.puede_editar ? 'Editar publicación' : 'Publicación') : 'Nueva publicación';
+    $('pub-titulo').value = p ? p.titulo : ''; $('pub-canal').value = p ? p.canal : d.canales[0].id;
+    $('pub-fecha').value = p ? p.fecha_publicacion : ''; $('pub-entrega').value = p ? p.fecha_entrega : '';
+    $('pub-prio').value = p ? p.prioridad : 'media'; $('pub-estado').value = p ? p.estado : 'idea';
+    $('pub-resp').value = p ? p.responsable_email : ''; $('pub-notas').value = p ? p.notas : ''; $('pub-enlace').value = p ? p.enlace : '';
+    const soloLeer = !!p && !d.puede_editar;
+    document.querySelectorAll('#pub-dialogo input, #pub-dialogo select, #pub-dialogo textarea').forEach(function (e) { e.disabled = soloLeer; });
+    $('pub-guardar').hidden = soloLeer; $('pub-eliminar').hidden = !(p && d.puede_eliminar);
+    $('pub-estado-msg').textContent = '';
+    $('pub-dialogo').showModal();
+  }
+
+  async function guardarPublicacion() {
+    const datos = { pub_id: pb.edit ? pb.edit.pub_id : '', titulo: $('pub-titulo').value, canal: $('pub-canal').value, fecha_publicacion: $('pub-fecha').value,
+      fecha_entrega: $('pub-entrega').value, prioridad: $('pub-prio').value, estado: $('pub-estado').value, responsable_email: $('pub-resp').value,
+      notas: $('pub-notas').value, enlace: $('pub-enlace').value.trim() };
+    $('pub-guardar').disabled = true; $('pub-estado-msg').textContent = 'Guardando…';
+    try { await api('publicaciones_guardar', datos); $('pub-dialogo').close(); mensajeApp('Publicación guardada.', 'ok'); cargarPublicaciones(); }
+    catch (err) { $('pub-estado-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
+    finally { $('pub-guardar').disabled = false; }
+  }
+
+  async function eliminarPublicacion() {
+    if (!pb.edit || !confirm('¿Eliminar esta publicación del calendario?')) return;
+    try { await api('publicaciones_eliminar', { pub_id: pb.edit.pub_id, confirmar: true }); $('pub-dialogo').close(); mensajeApp('Publicación eliminada.', 'ok'); cargarPublicaciones(); }
+    catch (err) { $('pub-estado-msg').textContent = err.mensaje || 'No se pudo eliminar.'; }
+  }
+
+  // --- Banco de recursos ---
+  function iniciarRecursos() {
+    if (rc.iniciado) return; rc.iniciado = true;
+    $('rec-buscar').addEventListener('input', pintarRecursos);
+    $('rec-f-cat').addEventListener('change', pintarRecursos);
+    $('rec-nuevo').addEventListener('click', function () { abrirRecurso(null); });
+    $('rec-cerrar').addEventListener('click', function () { $('rec-dialogo').close(); });
+    $('rec-guardar').addEventListener('click', guardarRecurso);
+  }
+
+  async function cargarRecursos() {
+    iniciarRecursos();
+    $('rec-grid').textContent = 'Cargando…';
+    try { await apiRapida('recursos_listar', {}, 'recursos', function (d) { rc.datos = d; opcionesSelect($('rec-f-cat'), d.categorias, 'Todas las categorías'); $('rec-nuevo').hidden = !d.puede_crear; pintarRecursos(); }); }
+    catch (err) { $('rec-grid').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el banco de recursos.', 'error'); }
+  }
+
+  function pintarRecursos() {
+    const d = rc.datos, cont = $('rec-grid'); cont.textContent = '';
+    const q = $('rec-buscar').value.trim().toLowerCase(), cat = $('rec-f-cat').value;
+    const nombreCat = {}; d.categorias.forEach(function (c) { nombreCat[c.id] = c.nombre; });
+    const lista = d.recursos.filter(function (r) { return (!cat || r.categoria === cat) && (!q || (r.titulo + ' ' + r.nota).toLowerCase().indexOf(q) >= 0); });
+    if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: d.recursos.length ? 'Ningún recurso coincide con la búsqueda.' : 'El banco está vacío.' })); return; }
+    lista.forEach(function (r) {
+      const ico = r.tipo === 'enlace' ? (r.categoria === 'videos' ? '🎬' : '🔗') : (/pdf/.test(r.mime) ? '📄' : '🖼️');
+      const acc = crear('div', { clase: 'acc' }, [crear('button', { type: 'button', clase: 'primario', texto: 'Abrir', onclick: function () { abrirRecursoArchivo(r); } })]);
+      if (d.puede_editar) acc.appendChild(crear('button', { type: 'button', texto: 'Editar', onclick: function () { abrirRecurso(r); } }));
+      if (r.puede_quitar) acc.appendChild(crear('button', { type: 'button', texto: 'Quitar', onclick: function () { quitarRecurso(r); } }));
+      const fecha = r.fecha ? new Date(r.fecha).toLocaleDateString('es-ES') : '';
+      cont.appendChild(crear('div', { clase: 'rec-card' }, [
+        crear('div', { clase: 'ico', 'aria-hidden': 'true', texto: ico }), crear('h3', { texto: r.titulo }),
+        crear('div', {}, [crear('span', { clase: 'pill', texto: nombreCat[r.categoria] || r.categoria })]),
+        r.nota ? crear('div', { clase: 'pub-meta', texto: r.nota }) : null,
+        crear('div', { clase: 'pub-meta', texto: r.subido_por + (fecha ? ' · ' + fecha : '') }), acc]));
+    });
+  }
+
+  async function abrirRecursoArchivo(r) {
+    const ventana = window.open('', '_blank');
+    if (ventana) ventana.document.write('<p style="font-family:sans-serif;padding:16px">Cargando…</p>');
+    try {
+      const x = await api('recursos_abrir', { recurso_id: r.recurso_id });
+      let url = x.url;
+      if (x.tipo === 'archivo') {
+        const bin = atob(x.base64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        url = URL.createObjectURL(new Blob([bytes], { type: x.mime }));
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10 * 60 * 1000);
+      }
+      if (ventana) { try { ventana.opener = null; } catch (e) { /* nada */ } ventana.location.href = url; }
+      else { const m = $('mensaje-app'); m.textContent = ''; m.appendChild(crear('a', { href: url, target: '_blank', rel: 'noopener noreferrer', texto: 'Abrir «' + r.titulo + '»' })); m.className = 'mensaje ok'; m.hidden = false; }
+    } catch (err) { if (ventana) ventana.close(); mensajeApp(err.mensaje || 'No se pudo abrir el recurso.', 'error'); }
+  }
+
+  function abrirRecurso(r) {
+    rc.edit = r;
+    opcionesSelect($('rec-cat'), rc.datos.categorias);
+    $('rec-titulo-dialogo').textContent = r ? 'Editar recurso' : 'Añadir recurso';
+    $('rec-titulo').value = r ? r.titulo : ''; $('rec-cat').value = r ? r.categoria : rc.datos.categorias[0].id; $('rec-nota').value = r ? r.nota : '';
+    $('rec-archivo').value = ''; $('rec-enlace').value = ''; $('rec-origen').hidden = !!r; $('rec-msg').textContent = '';
+    $('rec-dialogo').showModal();
+  }
+
+  async function guardarRecurso() {
+    $('rec-guardar').disabled = true; $('rec-msg').textContent = 'Guardando…';
+    try {
+      if (rc.edit) {
+        await api('recursos_actualizar', { recurso_id: rc.edit.recurso_id, titulo: $('rec-titulo').value, categoria: $('rec-cat').value, nota: $('rec-nota').value });
+      } else {
+        const datos = { titulo: $('rec-titulo').value, categoria: $('rec-cat').value, nota: $('rec-nota').value };
+        const enlace = $('rec-enlace').value.trim(), arch = $('rec-archivo').files[0];
+        if (enlace) datos.enlace = enlace;
+        else if (arch) { if (arch.size > 15 * 1024 * 1024) throw { mensaje: 'El archivo supera 15 MB. Para vídeos usa un enlace.' }; datos.base64 = await leerBase64(arch); }
+        else throw { mensaje: 'Elige un archivo o pega un enlace.' };
+        await api('recursos_crear', datos);
+      }
+      $('rec-dialogo').close(); mensajeApp('Recurso guardado.', 'ok'); cargarRecursos();
+    } catch (err) { $('rec-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
+    finally { $('rec-guardar').disabled = false; }
+  }
+
+  async function quitarRecurso(r) {
+    if (!confirm('¿Quitar «' + r.titulo + '» del banco? El archivo se guarda en la papelera de Comunicación.')) return;
+    try { await api('recursos_quitar', { recurso_id: r.recurso_id, confirmar: true }); mensajeApp('Recurso quitado.', 'ok'); cargarRecursos(); }
+    catch (err) { mensajeApp(err.mensaje || 'No se pudo quitar.', 'error'); }
   }
 
   // ---------- Orden del culto (Fase 17) ----------
