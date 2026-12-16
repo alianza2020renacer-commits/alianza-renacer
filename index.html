@@ -851,6 +851,32 @@
       </div>
     </dialog>
 
+    <!-- Reuniones (Fase 25) -->
+    <section id="vista-reuniones" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Reuniones</h2><div class="nota" style="margin:2px 0 0">Temas tratados y acuerdos del ministerio</div></div>
+        <button id="reu-nueva" class="primario" type="button" hidden>+ Nueva reunión</button>
+      </div>
+      <div id="reu-lista" aria-live="polite"></div>
+    </section>
+
+    <dialog id="reu-dialogo" class="ped-dialogo">
+      <button id="reu-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2 id="reu-titulo-dialogo">Reunión</h2>
+      <div class="formulario-doc">
+        <label>Título<input id="reu-titulo" type="text" maxlength="100" placeholder="Ej.: Reunión de diciembre"></label>
+        <label>Tipo<select id="reu-tipo"></select></label>
+        <label>Fecha<input id="reu-fecha" type="date"></label>
+        <label>Asistentes (solo nombres)<input id="reu-asistentes" type="text" maxlength="400" placeholder="Ana, Luis, Marta…"></label>
+        <label>Temas tratados<textarea id="reu-temas" rows="4" maxlength="1500"></textarea></label>
+        <label>Acuerdos<textarea id="reu-acuerdos" rows="4" maxlength="1500"></textarea></label>
+        <label>Próxima reunión (opcional)<input id="reu-prox" type="date"></label>
+        <button id="reu-guardar" class="primario grande" type="button">GUARDAR</button>
+        <button id="reu-eliminar" type="button" hidden>Eliminar</button>
+        <div id="reu-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
     <!-- Calendario de eventos (Fase 22) -->
     <section id="vista-eventos" class="vista" hidden>
       <div class="ped-barra">
@@ -1264,7 +1290,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Eventos'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Eventos'], 'modulo:com_reuniones': ['🤝', 'Reuniones'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
   };
 
@@ -1312,6 +1338,7 @@
     'modulo:com_checklists': 'Lista de comprobación antes, durante y después del culto',
     'modulo:com_inventario': 'Equipos técnicos, su estado y quién los tiene prestados',
     'modulo:com_eventos': 'Cultos especiales, ensayos, reuniones y salidas con fecha y hora',
+    'modulo:com_reuniones': 'Temas tratados y acuerdos de las reuniones del ministerio',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -1380,6 +1407,7 @@
       else if (id === 'com_sonido') { $('vista-sonido').hidden = false; cargarSonido(); }
       else if (id === 'com_cuadrante') { $('vista-cuadrante').hidden = false; cargarCuadrante(); }
       else if (id === 'com_checklists') { $('vista-checklist').hidden = false; ck.editando = false; cargarChecklist(''); }
+      else if (id === 'com_reuniones') { $('vista-reuniones').hidden = false; cargarReuniones(); }
       else if (id === 'com_eventos') { $('vista-eventos').hidden = false; cargarEventos(); }
       else if (id === 'com_inventario') { $('vista-inventario').hidden = false; cargarInventario(); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
@@ -2725,6 +2753,69 @@
       $('il-dialogo').close(); mensajeApp(r.guardados + ' documentos actualizados.', 'ok'); memBorrarTodo(); bib.cargado = false; cargarDocumentos(il.modulo);
     } catch (err) { $('il-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
     finally { $('il-guardar').disabled = false; }
+  }
+
+  // --- Reuniones ---
+  const ru = { datos: null, edit: null, iniciado: false };
+
+  function iniciarReuniones() {
+    if (ru.iniciado) return; ru.iniciado = true;
+    $('reu-nueva').addEventListener('click', function () { abrirReunion(null); });
+    $('reu-cerrar').addEventListener('click', function () { $('reu-dialogo').close(); });
+    $('reu-guardar').addEventListener('click', guardarReunion);
+    $('reu-eliminar').addEventListener('click', eliminarReunion);
+  }
+
+  async function cargarReuniones() {
+    iniciarReuniones();
+    $('reu-lista').textContent = 'Cargando…';
+    try { const d = await api('reuniones_listar', {}); ru.datos = d; $('reu-nueva').hidden = !d.puede_crear; pintarReuniones(); }
+    catch (err) { $('reu-lista').textContent = ''; mensajeApp(err.mensaje || 'No se pudieron cargar las reuniones.', 'error'); }
+  }
+
+  function pintarReuniones() {
+    const d = ru.datos, cont = $('reu-lista'); cont.textContent = '';
+    if (!d.reuniones.length) { cont.appendChild(crear('div', { clase: 'nota', texto: d.puede_crear ? 'Todavía no hay reuniones. Pulsa «Nueva reunión».' : 'Todavía no hay reuniones registradas.' })); return; }
+    const nomTipo = {}; d.tipos.forEach(function (t) { nomTipo[t.id] = t.nombre; });
+    let anio = '';
+    d.reuniones.forEach(function (r) {
+      const f = fechaPartes(r.fecha), a = f ? String(f.anio) : '';
+      if (a !== anio) { anio = a; cont.appendChild(crear('div', { clase: 'pub-mes', texto: a })); }
+      const cuerpo = crear('div', { clase: 'pub-cuerpo' }, [crear('h3', { texto: r.titulo }), crear('div', { clase: 'pub-pills' }, [crear('span', { clase: 'pill', texto: nomTipo[r.tipo] || r.tipo })])]);
+      if (r.asistentes) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: 'Asistentes: ' + r.asistentes }));
+      if (r.acuerdos) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: 'Acuerdos: ' + r.acuerdos }));
+      if (r.proxima_fecha) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: 'Próxima reunión: ' + fechaLarga(r.proxima_fecha) }));
+      cuerpo.appendChild(crear('div', { clase: 'pub-acc' }, [crear('button', { type: 'button', texto: d.puede_editar ? 'Abrir / editar' : 'Abrir', onclick: function () { abrirReunion(r); } })]));
+      cont.appendChild(crear('div', { clase: 'pub-tarjeta' }, [
+        crear('div', { clase: 'pub-dia' }, [crear('strong', { texto: f ? String(f.dia) : '—' }), crear('small', { texto: f ? MESES_L[f.mes].substring(0, 3) : '' })]), cuerpo]));
+    });
+  }
+
+  function abrirReunion(r) {
+    const d = ru.datos; ru.edit = r;
+    opcionesSelect($('reu-tipo'), d.tipos);
+    $('reu-titulo-dialogo').textContent = r ? (d.puede_editar ? 'Editar reunión' : 'Reunión') : 'Nueva reunión';
+    $('reu-titulo').value = r ? r.titulo : ''; $('reu-tipo').value = r ? r.tipo : d.tipos[0].id; $('reu-fecha').value = r ? r.fecha : d.hoy;
+    $('reu-asistentes').value = r ? r.asistentes : ''; $('reu-temas').value = r ? r.temas : ''; $('reu-acuerdos').value = r ? r.acuerdos : ''; $('reu-prox').value = r ? r.proxima_fecha : '';
+    const soloLeer = !!r && !d.puede_editar;
+    document.querySelectorAll('#reu-dialogo input, #reu-dialogo select, #reu-dialogo textarea').forEach(function (x) { x.disabled = soloLeer; });
+    $('reu-guardar').hidden = soloLeer; $('reu-eliminar').hidden = !(r && d.puede_eliminar); $('reu-msg').textContent = '';
+    $('reu-dialogo').showModal();
+  }
+
+  async function guardarReunion() {
+    const datos = { reunion_id: ru.edit ? ru.edit.reunion_id : '', titulo: $('reu-titulo').value, tipo: $('reu-tipo').value, fecha: $('reu-fecha').value,
+      asistentes: $('reu-asistentes').value, temas: $('reu-temas').value, acuerdos: $('reu-acuerdos').value, proxima_fecha: $('reu-prox').value };
+    $('reu-guardar').disabled = true; $('reu-msg').textContent = 'Guardando…';
+    try { await api('reuniones_guardar', datos); $('reu-dialogo').close(); mensajeApp('Reunión guardada.', 'ok'); cargarReuniones(); }
+    catch (err) { $('reu-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
+    finally { $('reu-guardar').disabled = false; }
+  }
+
+  async function eliminarReunion() {
+    if (!ru.edit || !confirm('¿Eliminar esta reunión del registro?')) return;
+    try { await api('reuniones_eliminar', { reunion_id: ru.edit.reunion_id, confirmar: true }); $('reu-dialogo').close(); mensajeApp('Reunión eliminada.', 'ok'); cargarReuniones(); }
+    catch (err) { $('reu-msg').textContent = err.mensaje || 'No se pudo eliminar.'; }
   }
 
   // --- Calendario de eventos ---
