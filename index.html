@@ -530,6 +530,8 @@
   .material b { font-size: .92rem; } .material small { display: block; color: var(--suave); font-size: .78rem; }
   .material-etapa { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 10px 0 0; }
   @media (max-width: 700px) { .tablero { grid-auto-columns: 82%; } }
+  .inv-tarjeta small { display: block; }
+  .inv-tarjeta.vencida { border-color: #c0392b; }
 </style>
 </head>
 <body>
@@ -832,6 +834,41 @@
         <button id="pub-guardar" class="primario grande" type="button">GUARDAR</button>
         <button id="pub-eliminar" type="button" hidden>Eliminar</button>
         <div id="pub-estado-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
+    <!-- Inventario técnico (Fase 21) -->
+    <section id="vista-inventario" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Inventario técnico</h2><div class="nota" style="margin:2px 0 0">Equipos, estado y préstamos</div></div>
+        <button id="inv-nuevo" class="primario" type="button" hidden>+ Nuevo equipo</button>
+      </div>
+      <div class="oc-campos">
+        <label>Buscar<input id="inv-buscar" type="text" maxlength="60" placeholder="Nombre, marca, lugar…"></label>
+        <label>Categoría<select id="inv-f-cat"></select></label>
+      </div>
+      <div id="inv-chips" class="pub-pills" style="margin-bottom:8px"></div>
+      <div id="inv-lista" aria-live="polite"></div>
+    </section>
+
+    <dialog id="inv-dialogo" class="ped-dialogo">
+      <button id="inv-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2 id="inv-titulo-dialogo">Equipo</h2>
+      <div class="formulario-doc">
+        <label>Nombre<input id="inv-nombre" type="text" maxlength="80" placeholder="Ej.: Micrófono SM58"></label>
+        <label>Categoría<select id="inv-categoria"></select></label>
+        <label>Marca y modelo<input id="inv-marca" type="text" maxlength="80"></label>
+        <label>Cantidad<input id="inv-cantidad" type="number" min="1" max="999" value="1" inputmode="numeric"></label>
+        <label>Estado<select id="inv-estado"></select></label>
+        <div id="inv-prestamo" hidden>
+          <label>Prestado a (solo el nombre)<input id="inv-prestado" type="text" maxlength="60"></label>
+          <label>Fecha de devolución (opcional)<input id="inv-devolucion" type="date"></label>
+        </div>
+        <label>Ubicación<input id="inv-ubicacion" type="text" maxlength="80" placeholder="Ej.: Armario de sonido"></label>
+        <label>Notas<textarea id="inv-notas" rows="3" maxlength="300"></textarea></label>
+        <button id="inv-guardar" class="primario grande" type="button">GUARDAR</button>
+        <button id="inv-eliminar" type="button" hidden>Eliminar</button>
+        <div id="inv-msg" class="nota" role="status"></div>
       </div>
     </dialog>
 
@@ -1183,7 +1220,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
   };
 
@@ -1229,6 +1266,7 @@
     'modulo:com_sonido': 'Plantillas de canales de la consola X32',
     'modulo:com_cuadrante': 'Quién cubre cada puesto cada domingo',
     'modulo:com_checklists': 'Lista de comprobación antes, durante y después del culto',
+    'modulo:com_inventario': 'Equipos técnicos, su estado y quién los tiene prestados',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -1297,6 +1335,7 @@
       else if (id === 'com_sonido') { $('vista-sonido').hidden = false; cargarSonido(); }
       else if (id === 'com_cuadrante') { $('vista-cuadrante').hidden = false; cargarCuadrante(); }
       else if (id === 'com_checklists') { $('vista-checklist').hidden = false; ck.editando = false; cargarChecklist(''); }
+      else if (id === 'com_inventario') { $('vista-inventario').hidden = false; cargarInventario(); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
     }
   }
@@ -2592,6 +2631,104 @@
       $('cua-dialogo').close(); mensajeApp('Cuadrante guardado' + (r.avisados ? ' · ' + r.avisados + ' persona(s) avisada(s).' : '.'), 'ok'); cargarCuadrante();
     } catch (err) { $('cua-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
     finally { $('cua-guardar').disabled = false; }
+  }
+
+  // --- Inventario técnico ---
+  const inv = { datos: null, estado: '', edit: null, iniciado: false };
+
+  function iniciarInventario() {
+    if (inv.iniciado) return; inv.iniciado = true;
+    $('inv-buscar').addEventListener('input', pintarInventario);
+    $('inv-f-cat').addEventListener('change', pintarInventario);
+    $('inv-nuevo').addEventListener('click', function () { abrirEquipo(null); });
+    $('inv-cerrar').addEventListener('click', function () { $('inv-dialogo').close(); });
+    $('inv-guardar').addEventListener('click', guardarEquipo);
+    $('inv-eliminar').addEventListener('click', eliminarEquipo);
+    $('inv-estado').addEventListener('change', function () { $('inv-prestamo').hidden = $('inv-estado').value !== 'prestado'; });
+  }
+
+  async function cargarInventario() {
+    iniciarInventario();
+    $('inv-lista').textContent = 'Cargando…';
+    try {
+      await apiRapida('inventario_listar', {}, 'inventario', function (d) {
+        inv.datos = d; opcionesSelect($('inv-f-cat'), d.categorias, 'Todas las categorías'); $('inv-nuevo').hidden = !d.puede_crear; pintarInventario();
+      });
+    } catch (err) { $('inv-lista').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el inventario.', 'error'); }
+  }
+
+  function pintarInventario() {
+    const d = inv.datos; if (!d) return;
+    const q = $('inv-buscar').value.trim().toLowerCase(), cat = $('inv-f-cat').value;
+    const nomEst = {}; d.estados.forEach(function (e) { nomEst[e.id] = e.nombre; });
+    const nomCat = {}; d.categorias.forEach(function (c) { nomCat[c.id] = c.nombre; });
+    const base = d.items.filter(function (i) {
+      return (!cat || i.categoria === cat) && (!q || (i.nombre + ' ' + i.marca_modelo + ' ' + i.ubicacion + ' ' + i.prestado_a).toLowerCase().indexOf(q) >= 0);
+    });
+    const chips = $('inv-chips'); chips.textContent = '';
+    [{ id: '', nombre: 'Todos' }].concat(d.estados).forEach(function (e) {
+      const n = base.filter(function (i) { return !e.id || i.estado === e.id; }).length;
+      chips.appendChild(crear('button', { type: 'button', clase: 'pill chk-chip', 'aria-pressed': String(inv.estado === e.id), texto: e.nombre + ' ' + n,
+        onclick: function () { inv.estado = e.id; pintarInventario(); } }));
+    });
+    const lista = base.filter(function (i) { return !inv.estado || i.estado === inv.estado; });
+    const cont = $('inv-lista'); cont.textContent = '';
+    if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: d.items.length ? 'No hay equipos con esos filtros.' : 'Todavía no hay equipos en el inventario.' })); return; }
+    lista.forEach(function (i) {
+      const meta = [nomCat[i.categoria], i.marca_modelo, i.ubicacion].filter(Boolean).join(' · ');
+      const cuerpo = crear('div', { clase: 'oc-tarjeta inv-tarjeta' + (i.vencido ? ' vencida' : '') }, []);
+      const info = crear('div', { style: 'min-width:0;flex:1 1 200px' }, [
+        crear('strong', { texto: i.nombre + (i.cantidad > 1 ? ' ×' + i.cantidad : '') }),
+        crear('small', { clase: 'nota', texto: meta })]);
+      if (i.estado === 'prestado') info.appendChild(crear('small', { clase: 'nota', texto: 'Prestado a ' + i.prestado_a + (i.devolucion ? ' · devolver el ' + i.devolucion.split('-').reverse().join('/') : '') + (i.vencido ? ' · ¡plazo vencido!' : '') }));
+      if (i.notas) info.appendChild(crear('small', { clase: 'nota', texto: i.notas }));
+      const acc = crear('div', { clase: 'pub-acc' });
+      if (d.puede_editar) {
+        const sel = crear('select', { 'aria-label': 'Estado de ' + i.nombre });
+        d.estados.forEach(function (e) { sel.appendChild(crear('option', { value: e.id, texto: e.nombre })); });
+        sel.value = i.estado;
+        sel.addEventListener('change', async function () {
+          if (sel.value === 'prestado') { sel.value = i.estado; abrirEquipo(i, 'prestado'); return; }
+          try { await api('inventario_estado', { item_id: i.item_id, estado: sel.value }); mensajeApp('Estado actualizado.', 'ok'); memBorrarTodo(); cargarInventario(); }
+          catch (err) { sel.value = i.estado; mensajeApp(err.mensaje || 'No se pudo cambiar el estado.', 'error'); }
+        });
+        acc.appendChild(sel);
+      } else acc.appendChild(crear('span', { clase: 'pill', texto: nomEst[i.estado] || i.estado }));
+      acc.appendChild(crear('button', { type: 'button', texto: d.puede_editar ? 'Editar' : 'Ver', onclick: function () { abrirEquipo(i); } }));
+      cuerpo.appendChild(info); cuerpo.appendChild(acc); cont.appendChild(cuerpo);
+    });
+  }
+
+  function abrirEquipo(i, estadoInicial) {
+    const d = inv.datos; inv.edit = i;
+    opcionesSelect($('inv-categoria'), d.categorias); opcionesSelect($('inv-estado'), d.estados);
+    $('inv-titulo-dialogo').textContent = i ? (d.puede_editar ? 'Editar equipo' : 'Equipo') : 'Nuevo equipo';
+    $('inv-nombre').value = i ? i.nombre : ''; $('inv-categoria').value = i ? i.categoria : d.categorias[0].id;
+    $('inv-marca').value = i ? i.marca_modelo : ''; $('inv-cantidad').value = i ? i.cantidad : 1;
+    $('inv-estado').value = estadoInicial || (i ? i.estado : 'operativo');
+    $('inv-prestado').value = i ? i.prestado_a : ''; $('inv-devolucion').value = i ? i.devolucion : '';
+    $('inv-prestamo').hidden = $('inv-estado').value !== 'prestado';
+    $('inv-ubicacion').value = i ? i.ubicacion : ''; $('inv-notas').value = i ? i.notas : '';
+    const soloLeer = !d.puede_editar && !!i;
+    document.querySelectorAll('#inv-dialogo input, #inv-dialogo select, #inv-dialogo textarea').forEach(function (e) { e.disabled = soloLeer; });
+    $('inv-guardar').hidden = soloLeer; $('inv-eliminar').hidden = !(i && d.puede_eliminar); $('inv-msg').textContent = '';
+    $('inv-dialogo').showModal();
+  }
+
+  async function guardarEquipo() {
+    const datos = { item_id: inv.edit ? inv.edit.item_id : '', nombre: $('inv-nombre').value, categoria: $('inv-categoria').value, marca_modelo: $('inv-marca').value,
+      cantidad: $('inv-cantidad').value, estado: $('inv-estado').value, prestado_a: $('inv-prestado').value, devolucion: $('inv-devolucion').value,
+      ubicacion: $('inv-ubicacion').value, notas: $('inv-notas').value };
+    $('inv-guardar').disabled = true; $('inv-msg').textContent = 'Guardando…';
+    try { await api('inventario_guardar', datos); $('inv-dialogo').close(); mensajeApp('Equipo guardado.', 'ok'); memBorrarTodo(); cargarInventario(); }
+    catch (err) { $('inv-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
+    finally { $('inv-guardar').disabled = false; }
+  }
+
+  async function eliminarEquipo() {
+    if (!inv.edit || !confirm('¿Eliminar este equipo del inventario?')) return;
+    try { await api('inventario_eliminar', { item_id: inv.edit.item_id, confirmar: true }); $('inv-dialogo').close(); mensajeApp('Equipo eliminado.', 'ok'); memBorrarTodo(); cargarInventario(); }
+    catch (err) { $('inv-msg').textContent = err.mensaje || 'No se pudo eliminar.'; }
   }
 
   // --- Checklists ---
