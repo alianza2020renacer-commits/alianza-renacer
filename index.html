@@ -837,6 +837,36 @@
       </div>
     </dialog>
 
+    <!-- Calendario de eventos (Fase 22) -->
+    <section id="vista-eventos" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Calendario de eventos</h2><div class="nota" style="margin:2px 0 0">Cultos especiales, ensayos, reuniones y salidas</div></div>
+        <button id="evt-nuevo" class="primario" type="button" hidden>+ Nuevo evento</button>
+      </div>
+      <div class="oc-campos">
+        <label>Tipo<select id="evt-f-tipo"></select></label>
+        <label class="check" style="flex-direction:row;align-items:center;gap:6px;color:inherit"><input id="evt-pasados" type="checkbox"><span>Ver también los últimos 60 días</span></label>
+      </div>
+      <div id="evt-lista" aria-live="polite"></div>
+    </section>
+
+    <dialog id="evt-dialogo" class="ped-dialogo">
+      <button id="evt-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2 id="evt-titulo-dialogo">Evento</h2>
+      <div class="formulario-doc">
+        <label>Título<input id="evt-titulo" type="text" maxlength="100" placeholder="Ej.: Vigilia de Navidad"></label>
+        <label>Tipo<select id="evt-tipo"></select></label>
+        <label>Fecha<input id="evt-fecha" type="date"></label>
+        <label>Hora de inicio (opcional)<input id="evt-ini" type="time"></label>
+        <label>Hora de fin (opcional)<input id="evt-fin" type="time"></label>
+        <label>Lugar<input id="evt-lugar" type="text" maxlength="80"></label>
+        <label>Notas<textarea id="evt-notas" rows="3" maxlength="400"></textarea></label>
+        <button id="evt-guardar" class="primario grande" type="button">GUARDAR</button>
+        <button id="evt-eliminar" type="button" hidden>Eliminar</button>
+        <div id="evt-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
     <!-- Inventario técnico (Fase 21) -->
     <section id="vista-inventario" class="vista" hidden>
       <div class="ped-barra">
@@ -1220,7 +1250,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Eventos'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
   };
 
@@ -1267,6 +1297,7 @@
     'modulo:com_cuadrante': 'Quién cubre cada puesto cada domingo',
     'modulo:com_checklists': 'Lista de comprobación antes, durante y después del culto',
     'modulo:com_inventario': 'Equipos técnicos, su estado y quién los tiene prestados',
+    'modulo:com_eventos': 'Cultos especiales, ensayos, reuniones y salidas con fecha y hora',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -1335,6 +1366,7 @@
       else if (id === 'com_sonido') { $('vista-sonido').hidden = false; cargarSonido(); }
       else if (id === 'com_cuadrante') { $('vista-cuadrante').hidden = false; cargarCuadrante(); }
       else if (id === 'com_checklists') { $('vista-checklist').hidden = false; ck.editando = false; cargarChecklist(''); }
+      else if (id === 'com_eventos') { $('vista-eventos').hidden = false; cargarEventos(); }
       else if (id === 'com_inventario') { $('vista-inventario').hidden = false; cargarInventario(); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
     }
@@ -2631,6 +2663,80 @@
       $('cua-dialogo').close(); mensajeApp('Cuadrante guardado' + (r.avisados ? ' · ' + r.avisados + ' persona(s) avisada(s).' : '.'), 'ok'); cargarCuadrante();
     } catch (err) { $('cua-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
     finally { $('cua-guardar').disabled = false; }
+  }
+
+  // --- Calendario de eventos ---
+  const ev = { datos: null, edit: null, iniciado: false };
+
+  function iniciarEventos() {
+    if (ev.iniciado) return; ev.iniciado = true;
+    $('evt-f-tipo').addEventListener('change', pintarEventos);
+    $('evt-pasados').addEventListener('change', cargarEventos);
+    $('evt-nuevo').addEventListener('click', function () { abrirEvento(null); });
+    $('evt-cerrar').addEventListener('click', function () { $('evt-dialogo').close(); });
+    $('evt-guardar').addEventListener('click', guardarEvento);
+    $('evt-eliminar').addEventListener('click', eliminarEvento);
+  }
+
+  async function cargarEventos() {
+    iniciarEventos();
+    $('evt-lista').textContent = 'Cargando…';
+    try {
+      const d = await api('eventos_listar', { pasados: $('evt-pasados').checked });
+      ev.datos = d; opcionesSelect($('evt-f-tipo'), d.tipos, 'Todos los tipos'); $('evt-nuevo').hidden = !d.puede_crear; pintarEventos();
+    } catch (err) { $('evt-lista').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el calendario.', 'error'); }
+  }
+
+  function pintarEventos() {
+    const d = ev.datos; if (!d) return;
+    const ft = $('evt-f-tipo').value, cont = $('evt-lista'); cont.textContent = '';
+    const nomTipo = {}; d.tipos.forEach(function (t) { nomTipo[t.id] = t.nombre; });
+    const lista = d.eventos.filter(function (e) { return !ft || e.tipo === ft; });
+    if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: d.puede_crear ? 'No hay eventos próximos. Pulsa «Nuevo evento».' : 'No hay eventos próximos.' })); return; }
+    let mesActual = '';
+    lista.forEach(function (e) {
+      const f = fechaPartes(e.fecha), mes = f ? MESES_L[f.mes] + ' ' + f.anio : '';
+      if (mes !== mesActual) { mesActual = mes; cont.appendChild(crear('div', { clase: 'pub-mes', texto: mes })); }
+      const pills = [crear('span', { clase: 'pill', texto: nomTipo[e.tipo] || e.tipo })];
+      if (e.fecha === d.hoy) pills.push(crear('span', { clase: 'pill mia', texto: 'Hoy' }));
+      else if (e.fecha < d.hoy) pills.push(crear('span', { clase: 'pill baja', texto: 'Pasado' }));
+      const hora = e.hora_inicio ? e.hora_inicio + (e.hora_fin ? '–' + e.hora_fin : '') : '';
+      const meta = [hora, e.lugar].filter(Boolean).join(' · ');
+      const cuerpo = crear('div', { clase: 'pub-cuerpo' }, [crear('h3', { texto: e.titulo }), crear('div', { clase: 'pub-pills' }, pills)]);
+      if (meta) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: meta }));
+      if (e.notas) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: e.notas }));
+      cuerpo.appendChild(crear('div', { clase: 'pub-acc' }, [crear('button', { type: 'button', texto: d.puede_editar ? 'Editar' : 'Ver', onclick: function () { abrirEvento(e); } })]));
+      cont.appendChild(crear('div', { clase: 'pub-tarjeta' }, [
+        crear('div', { clase: 'pub-dia' }, [crear('strong', { texto: f ? String(f.dia) : '—' }), crear('small', { texto: f ? DIAS_C[f.sem] : '' })]), cuerpo]));
+    });
+  }
+
+  function abrirEvento(e) {
+    const d = ev.datos; ev.edit = e;
+    opcionesSelect($('evt-tipo'), d.tipos);
+    $('evt-titulo-dialogo').textContent = e ? (d.puede_editar ? 'Editar evento' : 'Evento') : 'Nuevo evento';
+    $('evt-titulo').value = e ? e.titulo : ''; $('evt-tipo').value = e ? e.tipo : d.tipos[0].id; $('evt-fecha').value = e ? e.fecha : '';
+    $('evt-ini').value = e ? e.hora_inicio : ''; $('evt-fin').value = e ? e.hora_fin : '';
+    $('evt-lugar').value = e ? e.lugar : ''; $('evt-notas').value = e ? e.notas : '';
+    const soloLeer = !!e && !d.puede_editar;
+    document.querySelectorAll('#evt-dialogo input, #evt-dialogo select, #evt-dialogo textarea').forEach(function (x) { x.disabled = soloLeer; });
+    $('evt-guardar').hidden = soloLeer; $('evt-eliminar').hidden = !(e && d.puede_eliminar); $('evt-msg').textContent = '';
+    $('evt-dialogo').showModal();
+  }
+
+  async function guardarEvento() {
+    const datos = { evento_id: ev.edit ? ev.edit.evento_id : '', titulo: $('evt-titulo').value, tipo: $('evt-tipo').value, fecha: $('evt-fecha').value,
+      hora_inicio: $('evt-ini').value, hora_fin: $('evt-fin').value, lugar: $('evt-lugar').value, notas: $('evt-notas').value };
+    $('evt-guardar').disabled = true; $('evt-msg').textContent = 'Guardando…';
+    try { await api('eventos_guardar', datos); $('evt-dialogo').close(); mensajeApp('Evento guardado.', 'ok'); cargarEventos(); }
+    catch (err) { $('evt-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
+    finally { $('evt-guardar').disabled = false; }
+  }
+
+  async function eliminarEvento() {
+    if (!ev.edit || !confirm('¿Eliminar este evento del calendario?')) return;
+    try { await api('eventos_eliminar', { evento_id: ev.edit.evento_id, confirmar: true }); $('evt-dialogo').close(); mensajeApp('Evento eliminado.', 'ok'); cargarEventos(); }
+    catch (err) { $('evt-msg').textContent = err.mensaje || 'No se pudo eliminar.'; }
   }
 
   // --- Inventario técnico ---
