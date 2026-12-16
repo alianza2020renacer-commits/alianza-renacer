@@ -533,6 +533,13 @@
   @media (max-width: 700px) { .tablero { grid-auto-columns: 82%; } }
   .inv-tarjeta small { display: block; }
   .inv-tarjeta.vencida { border-color: #c0392b; }
+  .ay-item { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; }
+  .ay-item summary { cursor: pointer; display: flex; gap: 10px; align-items: center; list-style: none; }
+  .ay-item summary::-webkit-details-marker { display: none; }
+  .ay-item summary small { display: block; color: var(--suave); font-weight: 400; }
+  .ay-ic { font-size: 1.4rem; }
+  .ay-item ol { margin: 10px 0 10px 18px; padding: 0; line-height: 1.5; }
+  .ay-item li { margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -850,6 +857,13 @@
         <div id="il-msg" class="nota" role="status"></div>
       </div>
     </dialog>
+
+    <!-- Guía de uso (Fase 26) -->
+    <section id="vista-ayuda" class="vista" hidden>
+      <div class="ped-barra"><div><h2 style="margin:0">Guía de uso</h2><div class="nota" style="margin:2px 0 0">Cómo usar cada pantalla, solo las que tú puedes ver</div></div></div>
+      <div class="oc-campos"><label>Buscar en la guía<input id="ay-buscar" type="text" maxlength="60" placeholder="Ej.: repertorio, sonido, inventario…" autocomplete="off"></label></div>
+      <div id="ay-lista"></div>
+    </section>
 
     <!-- Reuniones (Fase 25) -->
     <section id="vista-reuniones" class="vista" hidden>
@@ -1291,7 +1305,7 @@
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
     'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Eventos'], 'modulo:com_reuniones': ['🤝', 'Reuniones'],
-    preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
+    preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos'], ayuda: ['❓', 'Ayuda']
   };
 
   function agregarPestana(vista, texto) {
@@ -1319,10 +1333,12 @@
       agregarPestana('admins', 'Administradores');
       agregarPestana('permisos', 'Permisos');
     }
+    agregarPestana('ayuda', 'Ayuda');
     construirAccesos();
   }
 
   const DESCRIPCION = {
+    ayuda: 'Cómo usar cada pantalla, paso a paso',
     biblioteca: 'Todas las canciones con su letra y su chart',
     'modulo:letras': 'Letras de cánticos e himnos',
     'modulo:charts': 'Charts musicales por tono',
@@ -1391,6 +1407,7 @@
     });
 
     if (vista === 'inicio') { $('vista-inicio').hidden = false; cargarResumenInicio(); }
+    else if (vista === 'ayuda') { $('vista-ayuda').hidden = false; $('ay-buscar').value = ''; pintarAyuda(); }
     else if (vista === 'admins') { $('vista-admins').hidden = false; cargarAdmins(); }
     else if (vista === 'permisos') { $('vista-permisos').hidden = false; cargarPermisos(); }
     else if (vista === 'biblioteca') { $('vista-biblioteca').hidden = false; cargarBiblioteca(); }
@@ -2714,6 +2731,119 @@
     finally { $('cua-guardar').disabled = false; }
   }
 
+  // --- Guía de uso ---
+  // vista: pantalla a la que lleva; modulo: solo se muestra si la persona tiene ese módulo; admin: solo administradores generales
+  const GUIA = [
+    { id: 'general', ic: '👋', t: 'Primeros pasos', q: 'Cómo entrar y moverte por la web.', p: [
+      'Entra con tu cuenta de Google autorizada. Si te dice que no tienes acceso, pide al administrador que te añada.',
+      'Arriba (o abajo en el móvil) tienes las pestañas. Solo ves las pantallas que tu rol permite.',
+      'La campana 🔔 muestra los avisos del sistema; entra para marcarlos como leídos.',
+      'Pulsa «Salir» al terminar, sobre todo si usas un ordenador compartido.',
+      'Nunca escribas contraseñas ni datos personales (teléfonos, direcciones, DNI) en notas ni peticiones: solo nombres.'] },
+    { id: 'roles', ic: '🔐', t: 'Qué puedo hacer yo', q: 'Cada rol ve y cambia cosas distintas.', p: [
+      'Si una pantalla no te deja editar, es porque tu rol solo permite verla. Es normal y es por seguridad.',
+      'Si necesitas más permisos, díselo al administrador: él decide qué puede hacer cada persona.',
+      'Todo lo importante (subir, sustituir, eliminar) queda anotado en el historial.'] },
+    { id: 'biblioteca', vista: 'biblioteca', modulo: 'repertorios', ic: '🎵', t: 'Biblioteca de canciones', q: 'Todas las canciones con su letra, chart y presencia en un solo sitio.', p: [
+      'Busca por título o por intérprete. Filtra por categoría o por completas/incompletas.',
+      'Cada canción muestra botones para abrir la Letra, el Chart (por tono) y la Presencia.',
+      'Una canción es «Completa» cuando tiene letra, chart con intérprete y presencia. Lo que falta sale en rojo.',
+      'Con «＋ Repertorio» la añades al repertorio que estés preparando.'] },
+    { id: 'letras', vista: 'modulo:letras', modulo: 'letras', ic: '📝', t: 'Letras', q: 'PDF de las letras de cánticos e himnos.', p: [
+      'Pulsa «Ver» para abrir el PDF. Con el buscador encuentras por título o intérprete.',
+      'Con permiso: «＋ Añadir» sube una letra (PDF), «Editar» cambia título, intérprete o categoría, «Sustituir PDF» reemplaza el archivo manteniendo la canción.',
+      '«Rellenar intérpretes» te deja poner de golpe el intérprete a muchas canciones; las sugeridas vienen de otras versiones de la misma canción.',
+      'Los YouTube van como hipervínculo en el PDF, donde dice «PEGA AQUÍ».'] },
+    { id: 'charts', vista: 'modulo:charts', modulo: 'charts', ic: '🎼', t: 'Charts', q: 'Charts musicales por tono.', p: [
+      'Cada chart indica su tono. Si falta el intérprete aparece una etiqueta roja.',
+      'Al subir uno nuevo escribe título, tono e intérprete. Dos tonos de la misma canción se guardan como charts distintos.',
+      'Un chart sin intérprete cuenta como incompleto en la Biblioteca.'] },
+    { id: 'presencia', vista: 'modulo:presencia', modulo: 'presencia', ic: '🎹', t: 'Presencia musical', q: 'Hojas de presencia instrumental (PDF o imagen).', p: [
+      'Se abren con «Ver». Admite PDF, PNG y JPG.',
+      'Igual que en Letras: añadir, editar, sustituir y rellenar intérpretes si tienes permiso.'] },
+    { id: 'repertorios', vista: 'modulo:repertorios', modulo: 'repertorios', ic: '📋', t: 'Repertorios', q: 'Arma el repertorio del domingo y genera el PDF.', p: [
+      'Elige la fecha, busca canciones (por título o intérprete) y añádelas y ordénalas.',
+      'Para cada una elige el tono (se enlaza su chart) y, si quieres, una nota.',
+      '«Guardar borrador» te deja seguir luego; «Finalizar» genera el PDF con los botones de YouTube, Letras y Charts.',
+      'Solo se conservan las últimas semanas; la biblioteca nunca se borra.'] },
+    { id: 'comunicaciones', vista: 'modulo:comunicaciones', modulo: 'comunicaciones', ic: '💬', t: 'Avisos', q: 'Mensajes del equipo sobre cada culto.', p: [
+      'Lee los avisos más recientes arriba. Los nuevos te llegan también por la campana y por correo.',
+      'Con permiso, escribe un aviso breve y claro: qué cambia y para cuándo.'] },
+    { id: 'com_solicitudes', vista: 'modulo:com_solicitudes', modulo: 'com_solicitudes', ic: '📨', t: 'Solicitudes', q: 'Pide diseños, vídeos o eventos y sigue su estado.', p: [
+      'Crea una solicitud con título, qué necesitas y para cuándo. Puedes adjuntar un archivo o un enlace permitido.',
+      'Si requiere aprobación, la revisa pastoral antes de que el equipo empiece.',
+      'Verás el estado y el avance de cada una; el equipo lo va actualizando.',
+      'No escribas datos personales en la petición: solo lo necesario.'] },
+    { id: 'com_orden_culto', vista: 'modulo:com_orden_culto', modulo: 'com_orden_culto', ic: '⛪', t: 'Orden del culto', q: 'El programa del culto por bloques, con PDF.', p: [
+      'Crea el orden desde una plantilla (normal, especial, en blanco) o copiando uno anterior.',
+      'Añade bloques (bienvenida, alabanza, mensaje…) y ordénalos como será el culto.',
+      '«Publicar» genera el PDF con el diseño de la iglesia; «Ver PDF» lo abre.'] },
+    { id: 'com_publicaciones', vista: 'modulo:com_publicaciones', modulo: 'com_publicaciones', ic: '📅', t: 'Calendario de publicaciones', q: 'Qué se publica, dónde y para cuándo.', p: [
+      'Cada publicación tiene canal, fecha, prioridad, responsable y estado (idea, diseño, listo, publicado).',
+      'Cambia el estado desde la propia tarjeta. Cuando pasa a «listo» se avisa a Proyección y Transmisión.',
+      'La etiqueta roja indica que la fecha de entrega del diseño ya pasó.'] },
+    { id: 'com_recursos', vista: 'modulo:com_recursos', modulo: 'com_recursos', ic: '🗂️', t: 'Banco de recursos', q: 'Logos, fondos, carteles y vídeos listos para usar.', p: [
+      'Busca por nombre o categoría y pulsa para abrir. Los archivos se abren desde la web, no desde Drive.',
+      'Con permiso puedes subir PDF, PNG o JPG (máx. 15 MB) o añadir un enlace de Drive, YouTube, Vimeo, Canva…'] },
+    { id: 'com_sonido', vista: 'modulo:com_sonido', modulo: 'com_sonido', ic: '🎚️', t: 'Canales de sonido', q: 'Plantillas de canales de la consola X32 / M32.', p: [
+      'Cada plantilla lista entradas (1–40) y buses (1–16) con nombre corto (máx. 12 letras), fuente, grupo y color.',
+      'Puedes crear una en blanco, de ejemplo o copiando otra. «Imprimir» saca la hoja para la mesa.',
+      'Si dos personas editan a la vez, la web avisa antes de pisar los cambios.'] },
+    { id: 'com_cuadrante', vista: 'modulo:com_cuadrante', modulo: 'com_cuadrante', ic: '👥', t: 'Cuadrante del equipo', q: 'Quién cubre cada puesto cada domingo.', p: [
+      'Verás los próximos domingos y fechas especiales con sonido, proyección, transmisión, redes y cámara.',
+      'El administrador pone hasta 3 nombres por puesto. Solo se guardan nombres.',
+      'Quien tiene usuario recibe un aviso cuando le asignan un puesto nuevo.'] },
+    { id: 'com_checklists', vista: 'modulo:com_checklists', modulo: 'com_checklists', ic: '☑️', t: 'Checklist del domingo', q: 'Lista de comprobación antes, durante y después del culto.', p: [
+      'Elige la fecha y tu puesto. Marca cada tarea al hacerla: todos ven quién la marcó y a qué hora.',
+      'El administrador edita la lista base con «Editar lista».'] },
+    { id: 'com_inventario', vista: 'modulo:com_inventario', modulo: 'com_inventario', ic: '📦', t: 'Inventario técnico', q: 'Equipos, estado y préstamos.', p: [
+      'Busca un equipo y cambia su estado desde la tarjeta (operativo, a revisar, averiado, prestado, de baja).',
+      'Si lo prestas, escribe solo el nombre de quien lo lleva y, si quieres, la fecha de devolución. Si se pasa, sale en rojo.',
+      'Al marcar un equipo como «averiado» se avisa a los administradores.'] },
+    { id: 'com_eventos', vista: 'modulo:com_eventos', modulo: 'com_eventos', ic: '🗓️', t: 'Calendario de eventos', q: 'Cultos especiales, ensayos, reuniones y salidas.', p: [
+      'Los próximos eventos salen por orden, con hora y lugar. Filtra por tipo.',
+      'Marca «Ver también los últimos 60 días» para consultar los pasados.',
+      'Con permiso, «Nuevo evento» lo añade y avisa al equipo técnico.'] },
+    { id: 'com_reuniones', vista: 'modulo:com_reuniones', modulo: 'com_reuniones', ic: '🤝', t: 'Reuniones', q: 'Temas tratados y acuerdos del ministerio.', p: [
+      'Abre una reunión para leer sus temas y acuerdos.',
+      'Con permiso, «Nueva reunión»: fecha, asistentes (solo nombres), temas, acuerdos y próxima fecha.'] },
+    { id: 'preparacion', vista: 'preparacion', admin: true, ic: '✅', t: 'Preparación del domingo', q: 'Estado del material para el próximo culto.', p: [
+      'Comprueba qué material falta para el próximo culto y quién es responsable de cada parte.'] },
+    { id: 'historial', vista: 'historial', admin: true, ic: '🕘', t: 'Historial', q: 'Quién hizo qué y cuándo.', p: [
+      'Busca por usuario, acción o módulo. Es la forma de revisar cambios o entender un problema.'] },
+    { id: 'admins', vista: 'admins', admin: true, ic: '👥', t: 'Administradores y usuarios', q: 'Quién puede entrar y con qué rol.', p: [
+      'Añade o desactiva personas y asigna su rol. Quien no esté aquí no puede entrar.',
+      'Mientras la app de Google esté en modo «Prueba», cada correo nuevo debe añadirse también como «Usuario de prueba» en Google Cloud (máximo 100).',
+      'Mantén al menos dos administradores generales.'] },
+    { id: 'permisos', vista: 'permisos', admin: true, ic: '🔐', t: 'Permisos', q: 'Qué puede hacer cada rol y cada persona.', p: [
+      'Cambia lo que cada rol puede ver, crear, modificar, sustituir o eliminar. Una excepción por persona manda sobre el rol.',
+      'Da el mínimo necesario. Las operaciones se comprueban siempre en el servidor.'] }
+  ];
+
+  function iniciarAyuda() {
+    if (iniciarAyuda.hecho) return; iniciarAyuda.hecho = true;
+    $('ay-buscar').addEventListener('input', pintarAyuda);
+  }
+
+  function pintarAyuda() {
+    iniciarAyuda();
+    const cont = $('ay-lista'); cont.textContent = '';
+    const q = sinTildes($('ay-buscar').value.trim());
+    const tiene = {}; estado.modulos.forEach(function (m) { tiene[m.modulo_id] = true; });
+    const admin = !!estado.usuario.esAdminGeneral;
+    const lista = GUIA.filter(function (g) { return (!g.modulo || tiene[g.modulo]) && (!g.admin || admin) && (!q || sinTildes(g.t + ' ' + g.q + ' ' + g.p.join(' ')).indexOf(q) >= 0); });
+    if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: 'No hay nada con esa búsqueda.' })); return; }
+    lista.forEach(function (g, i) {
+      const det = crear('details', { clase: 'ay-item' }, [
+        crear('summary', {}, [crear('span', { clase: 'ay-ic', 'aria-hidden': 'true', texto: g.ic }), crear('span', {}, [crear('b', { texto: g.t }), crear('small', { texto: g.q })])]),
+        crear('ol', {}, g.p.map(function (x) { return crear('li', { texto: x }); }))
+      ]);
+      if (g.vista) det.appendChild(crear('button', { type: 'button', texto: 'Ir a ' + g.t, onclick: function () { irA(g.vista); } }));
+      if (q || i === 0) det.open = true;
+      cont.appendChild(det);
+    });
+  }
+
   // --- Rellenar intérpretes en bloque ---
   const il = { iniciado: false, modulo: '' };
 
@@ -3733,6 +3863,7 @@
     if (ventana) ventana.document.write('<p style="font-family:sans-serif;padding:16px">Cargando PDF…</p>');
     try {
       const r = await api('ordenes_pdf', { orden_id: oc.det.orden_id });
+      if (r.diseno === 'docs') mensajeApp('El PDF salió con el diseño sencillo (falló el diseño de la iglesia). Motivo: ' + (r.motivo || 'desconocido') + '. Ejecuta diagnosticoPdfOrden en Apps Script y pásale el registro a Claude.', 'error');
       const bin = atob(r.base64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
