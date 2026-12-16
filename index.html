@@ -2765,7 +2765,7 @@
       'Elige la fecha, busca canciones (por título o intérprete) y añádelas y ordénalas.',
       'Para cada una elige el tono (se enlaza su chart) y, si quieres, una nota.',
       '«Guardar borrador» te deja seguir luego; «Finalizar» genera el PDF con los botones de YouTube, Letras y Charts.',
-      'Solo se conservan las últimas semanas; la biblioteca nunca se borra.'] },
+      'Los PDF y repertorios se borran solos a las 3 semanas para no ocupar espacio; la biblioteca nunca se borra.'] },
     { id: 'comunicaciones', vista: 'modulo:comunicaciones', modulo: 'comunicaciones', ic: '💬', t: 'Avisos', q: 'Mensajes del equipo sobre cada culto.', p: [
       'Lee los avisos más recientes arriba. Los nuevos te llegan también por la campana y por correo.',
       'Con permiso, escribe un aviso breve y claro: qué cambia y para cuándo.'] },
@@ -2777,7 +2777,7 @@
     { id: 'com_orden_culto', vista: 'modulo:com_orden_culto', modulo: 'com_orden_culto', ic: '⛪', t: 'Orden del culto', q: 'El programa del culto por bloques, con PDF.', p: [
       'Crea el orden desde una plantilla (normal, especial, en blanco) o copiando uno anterior.',
       'Añade bloques (bienvenida, alabanza, mensaje…) y ordénalos como será el culto.',
-      '«Publicar» genera el PDF con el diseño de la iglesia; «Ver PDF» lo abre.'] },
+      '«Publicar» genera el PDF con el diseño de la iglesia; «Ver PDF» lo abre. Los PDF se borran solos a las 3 semanas, igual que los repertorios; el orden se conserva y puedes copiarlo.'] },
     { id: 'com_publicaciones', vista: 'modulo:com_publicaciones', modulo: 'com_publicaciones', ic: '📅', t: 'Calendario de publicaciones', q: 'Qué se publica, dónde y para cuándo.', p: [
       'Cada publicación tiene canal, fecha, prioridad, responsable y estado (idea, diseño, listo, publicado).',
       'Cambia el estado desde la propia tarjeta. Cuando pasa a «listo» se avisa a Proyección y Transmisión.',
@@ -3874,7 +3874,7 @@
   }
 
   async function eliminarOrden() {
-    if (!confirm('¿Eliminar este orden del culto? Su PDF se guarda en la papelera de Comunicación.')) return;
+    if (!confirm('¿Eliminar este orden del culto? Su PDF irá a la papelera de Drive.')) return;
     try { await api('ordenes_eliminar', { orden_id: oc.det.orden_id, confirmar: true }); mensajeApp('Orden del culto eliminado.', 'ok'); oc.sucio = false; cargarOrdenes(); }
     catch (err) { mensajeApp(err.mensaje || 'No se pudo eliminar.', 'error'); }
   }
