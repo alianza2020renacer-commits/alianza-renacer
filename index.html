@@ -81,7 +81,10 @@
   .usuario-tarjeta { display: grid; gap: 10px; }
   .usuario-cabecera { display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; }
   .usuario-nombre { font-weight: 600; }
-  .correo { color: var(--suave); font-size: .9rem; word-break: break-all; }
+  .correo { color: var(--suave); font-size: .9rem; overflow-wrap: anywhere; word-break: normal; }
+  .usuario-tarjeta > * { min-width: 0; }
+  #lista-admins { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  #lista-admins .acciones { flex-wrap: wrap; }
   .etiqueta { display: inline-block; font-size: .78rem; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; }
   .etiqueta.activo { color: var(--ok); }
   .etiqueta.suspendido { color: var(--aviso); }
@@ -202,7 +205,7 @@
   }
   @media (min-width: 1100px) {
     .contenedor, .barra .fila, nav.pestanas { max-width: 1240px; }
-    #doc-lista, #bib-lista, #rep-lista, #lista-admins { grid-template-columns: 1fr 1fr; }
+    #doc-lista, #bib-lista, #rep-lista { grid-template-columns: 1fr 1fr; }
     .doc-item { grid-template-columns: 1fr; }
     #hist-lista { column-count: 2; column-gap: 24px; }
     .hist-item { break-inside: avoid; }
@@ -435,6 +438,30 @@
   .oc-campos label.check { display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--texto); font-size: 1rem; }
   .oc-campos label.check input { width: auto; }
   .pub-mes { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 16px 0 6px; }
+  .cal-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cal-nav strong { min-width: 9.5em; text-align: center; text-transform: capitalize; }
+  .cal-leyenda { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .cal-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--c); cursor: pointer; font-weight: 600; flex-direction: row; color: var(--texto); }
+  .cal-chip input { width: auto; margin: 0; }
+  .cal-chip.cong { --c: #4f8cff; } .cal-chip.com { --c: #f59e0b; }
+  .cal-chip:has(input:not(:checked)) { opacity: .45; }
+  .cal-item { --c: #4f8cff; display: block; width: 100%; text-align: left; border: 0; border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--texto);
+    border-radius: 6px; padding: 3px 6px; font-size: .78rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font-weight: 600; }
+  .cal-item.com { --c: #f59e0b; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-dow { text-align: center; font-weight: 700; color: var(--suave); padding: 4px 0; font-size: .85rem; }
+  .cal-dia { min-height: 108px; border: 1px solid var(--borde); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 3px; background: var(--tarjeta); min-width: 0; }
+  .cal-dia.fuera { opacity: .55; }
+  .cal-dia.hoy { border-color: var(--primario); box-shadow: 0 0 0 2px var(--primario) inset; }
+  .cal-num { font-weight: 700; font-size: .85rem; color: var(--suave); }
+  .cal-mas { border: 0; background: none; color: var(--primario); font-weight: 700; font-size: .78rem; text-align: left; cursor: pointer; padding: 0 4px; }
+  .cal-agenda { display: none; }
+  .cal-vista-lista .cal-grid { display: none; } .cal-vista-lista .cal-agenda { display: block; }
+  .cal-fecha { font-weight: 700; margin: 12px 0 4px; } .cal-fecha::first-letter { text-transform: uppercase; }
+  .cal-fila { --c: #4f8cff; display: grid; gap: 2px; width: 100%; text-align: left; border: 1px solid var(--borde); border-left: 6px solid var(--c); background: var(--tarjeta); color: var(--texto); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
+  .cal-fila.com { --c: #f59e0b; }
+  .cal-fila small { color: var(--suave); }
+  @media (max-width: 760px) { .cal-grid { display: none; } .cal-agenda { display: block; } .cal-cambio { display: none; } }
   .pub-tarjeta { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--tarjeta); border: 1px solid var(--borde);
     border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
   .pub-tarjeta.vencida { border-color: #c0392b; }
@@ -549,6 +576,11 @@
   .pill.pa-guion_pendiente, .pill.pa-resultado_pendiente { background: rgba(224,160,40,.2); border-color: #e0a028; }
   .pill.pa-guion_cambios, .pill.pa-resultado_cambios { background: rgba(200,60,60,.18); border-color: #c83c3c; }
   .pill.pa-guion_ok, .pill.pa-resultado_ok { background: rgba(60,160,90,.18); border-color: #3ca05a; }
+  .aut-alcance { border: 1px solid var(--borde); border-radius: 12px; padding: 8px 12px; display: grid; gap: 6px; }
+  .aut-alcance legend { font-weight: 600; padding: 0 6px; }
+  .pill.au-vigente { background: rgba(60,160,90,.18); border-color: #3ca05a; }
+  .pill.au-por_caducar { background: rgba(224,160,40,.2); border-color: #e0a028; }
+  .pill.au-caducada, .pill.au-revocada { background: rgba(200,60,60,.18); border-color: #c83c3c; }
 </style>
 </head>
 <body>
@@ -899,6 +931,46 @@
       <div id="reu-lista" aria-live="polite"></div>
     </section>
 
+    <section id="vista-autorizaciones" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Autorizaciones de imagen</h2><div class="nota" style="margin:2px 0 0">Comprueba aquí antes de publicar fotos o vídeos de alguien</div></div>
+        <button id="aut-nueva" class="primario" type="button" hidden>+ Nueva autorización</button>
+      </div>
+      <div class="barra-doc">
+        <input id="aut-buscar" type="text" placeholder="Buscar por nombre…" aria-label="Buscar por nombre" autocomplete="off">
+        <select id="aut-f-estado" aria-label="Filtrar por estado">
+          <option value="">Todas</option><option value="vigente">Vigentes</option><option value="por_caducar">Caducan pronto</option>
+          <option value="caducada">Caducadas</option><option value="revocada">Revocadas</option>
+        </select>
+      </div>
+      <div id="aut-resumen" class="nota"></div>
+      <div id="aut-lista" aria-live="polite"></div>
+    </section>
+
+    <dialog id="aut-dialogo" class="ped-dialogo">
+      <button id="aut-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2 id="aut-titulo-dialogo">Autorización de imagen</h2>
+      <div class="formulario-doc">
+        <label>Nombre de la persona<input id="aut-persona" type="text" maxlength="80" autocomplete="off"></label>
+        <label class="check"><input id="aut-menor" type="checkbox"><span>Es menor de edad</span></label>
+        <label id="aut-tutor-label" hidden>Nombre del padre, madre o tutor<input id="aut-tutor" type="text" maxlength="80" autocomplete="off"></label>
+        <fieldset id="aut-alcance" class="aut-alcance"><legend>Autoriza para</legend></fieldset>
+        <label>Fecha de firma<input id="aut-firma" type="date"></label>
+        <label>Caduca el (opcional)<input id="aut-caduca" type="date"></label>
+        <label>Nota (opcional)<input id="aut-nota" type="text" maxlength="200" placeholder="Ej.: campamento de verano"></label>
+        <label id="aut-doc-label">Documento firmado (opcional, PDF, PNG o JPG)<input id="aut-archivo" type="file" accept="application/pdf,image/png,image/jpeg"></label>
+        <div id="aut-doc-actual" class="nota" hidden></div>
+        <div class="nota">Guarda solo nombres. No escribas DNI, teléfonos ni direcciones.</div>
+        <button id="aut-guardar" class="primario grande" type="button">GUARDAR</button>
+        <div class="acciones">
+          <button id="aut-ver-doc" type="button" hidden>Ver documento</button>
+          <button id="aut-revocar" type="button" hidden>Revocar autorización</button>
+          <button id="aut-eliminar" type="button" class="peligro" hidden>Eliminar</button>
+        </div>
+        <div id="aut-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
     <dialog id="reu-dialogo" class="ped-dialogo">
       <button id="reu-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
       <h2 id="reu-titulo-dialogo">Reunión</h2>
@@ -917,6 +989,32 @@
     </dialog>
 
     <!-- Calendario de eventos (Fase 22) -->
+    <!-- Calendario único (Fase 30) -->
+    <section id="vista-calendario" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Calendario</h2><div class="nota" style="margin:2px 0 0">Eventos, solicitudes y publicaciones en un solo sitio</div></div>
+        <div class="cal-nav">
+          <button id="cal-ant" type="button" aria-label="Mes anterior">‹</button>
+          <strong id="cal-mes" aria-live="polite"></strong>
+          <button id="cal-sig" type="button" aria-label="Mes siguiente">›</button>
+          <button id="cal-hoy" type="button">Hoy</button>
+        </div>
+      </div>
+      <div class="cal-leyenda">
+        <label class="cal-chip cong"><input id="cal-f-cong" type="checkbox" checked><span>Congregación y ministerios</span></label>
+        <label class="cal-chip com"><input id="cal-f-com" type="checkbox" checked><span>Comunicación</span></label>
+        <button id="cal-vista" type="button" class="cal-cambio">Ver como lista</button>
+      </div>
+      <div class="nota" style="margin:0 0 8px">🗓️ Evento · 📨 Solicitud · 📅 Publicación</div>
+      <div id="cal-grid" class="cal-grid" aria-live="polite"></div>
+      <div id="cal-agenda" class="cal-agenda" aria-live="polite"></div>
+    </section>
+
+    <dialog id="cal-dialogo" class="ped-dialogo">
+      <button id="cal-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <div id="cal-detalle"></div>
+    </dialog>
+
     <section id="vista-eventos" class="vista" hidden>
       <div class="ped-barra">
         <div><h2 style="margin:0">Calendario de eventos</h2><div class="nota" style="margin:2px 0 0">Cultos especiales, ensayos, reuniones y salidas</div></div>
@@ -940,6 +1038,16 @@
         <label>Hora de fin (opcional)<input id="evt-fin" type="time"></label>
         <label>Lugar<input id="evt-lugar" type="text" maxlength="80"></label>
         <label>Notas<textarea id="evt-notas" rows="3" maxlength="400"></textarea></label>
+        <div id="evt-material" class="pa-panel" hidden>
+          <strong>Material para este evento</strong>
+          <div id="evt-mat-lista" class="nota"></div>
+          <div id="evt-mat-nuevo" hidden>
+            <label>Qué hace falta (opcional)<input id="evt-mat-titulo" type="text" maxlength="120" placeholder="Ej.: Cartel, vídeo de invitación…"></label>
+            <label>Canal<select id="evt-mat-canal"></select></label>
+            <label>Fecha en que se publica<input id="evt-mat-fecha" type="date"></label>
+            <button id="evt-mat-anadir" type="button">Añadir material al calendario</button>
+          </div>
+        </div>
         <button id="evt-guardar" class="primario grande" type="button">GUARDAR</button>
         <button id="evt-eliminar" type="button" hidden>Eliminar</button>
         <div id="evt-msg" class="nota" role="status"></div>
@@ -1329,8 +1437,8 @@
   }
 
   const ICONOS = {
-    inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Eventos'], 'modulo:com_reuniones': ['🤝', 'Reuniones'],
+    inicio: ['🏠', 'Inicio'], calendario: ['🗓️', 'Calendario'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Eventos'], 'modulo:com_reuniones': ['🤝', 'Reuniones'], 'modulo:com_autorizaciones': ['📷', 'Imagen'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos'], ayuda: ['❓', 'Ayuda']
   };
 
@@ -1349,6 +1457,8 @@
     $('pestanas').textContent = '';
     agregarPestana('inicio', 'Inicio');
     const hayBib = estado.modulos.some(function (m) { return m.modulo_id === 'biblioteca'; });
+    const hayCal = estado.modulos.some(function (m) { return ['com_eventos', 'com_publicaciones', 'com_solicitudes'].indexOf(m.modulo_id) >= 0; });
+    if (hayCal) agregarPestana('calendario', 'Calendario');
     if (hayBib) agregarPestana('biblioteca', 'Biblioteca');
     estado.modulos.forEach(function (m) {
       if (m.modulo_id !== 'administracion' && m.modulo_id !== 'biblioteca') agregarPestana('modulo:' + m.modulo_id, m.nombre);
@@ -1365,6 +1475,7 @@
 
   const DESCRIPCION = {
     ayuda: 'Cómo usar cada pantalla, paso a paso',
+    calendario: 'Eventos, solicitudes y publicaciones en un solo calendario',
     biblioteca: 'Todas las canciones con su letra y su chart',
     'modulo:letras': 'Letras de cánticos e himnos',
     'modulo:charts': 'Charts musicales por tono',
@@ -1381,6 +1492,7 @@
     'modulo:com_inventario': 'Equipos técnicos, su estado y quién los tiene prestados',
     'modulo:com_eventos': 'Cultos especiales, ensayos, reuniones y salidas con fecha y hora',
     'modulo:com_reuniones': 'Temas tratados y acuerdos de las reuniones del ministerio',
+    'modulo:com_autorizaciones': 'Quién autoriza que se publiquen sus fotos y vídeos',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -1436,6 +1548,7 @@
     else if (vista === 'ayuda') { $('vista-ayuda').hidden = false; $('ay-buscar').value = ''; pintarAyuda(); }
     else if (vista === 'admins') { $('vista-admins').hidden = false; cargarAdmins(); }
     else if (vista === 'permisos') { $('vista-permisos').hidden = false; cargarPermisos(); }
+    else if (vista === 'calendario') { $('vista-calendario').hidden = false; cargarCalendario(); }
     else if (vista === 'biblioteca') { $('vista-biblioteca').hidden = false; cargarBiblioteca(); }
     else if (vista === 'preparacion') { $('vista-preparacion').hidden = false; iniciarPrep(); }
     else if (vista === 'historial') { $('vista-historial').hidden = false; cargarHistorial(); }
@@ -1451,6 +1564,7 @@
       else if (id === 'com_cuadrante') { $('vista-cuadrante').hidden = false; cargarCuadrante(); }
       else if (id === 'com_checklists') { $('vista-checklist').hidden = false; ck.editando = false; cargarChecklist(''); }
       else if (id === 'com_reuniones') { $('vista-reuniones').hidden = false; cargarReuniones(); }
+      else if (id === 'com_autorizaciones') { $('vista-autorizaciones').hidden = false; cargarAutorizaciones(); }
       else if (id === 'com_eventos') { $('vista-eventos').hidden = false; cargarEventos(); }
       else if (id === 'com_inventario') { $('vista-inventario').hidden = false; cargarInventario(); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
@@ -2804,6 +2918,11 @@
       'Crea el orden desde una plantilla (normal, especial, en blanco) o copiando uno anterior.',
       'Añade bloques (bienvenida, alabanza, mensaje…) y ordénalos como será el culto.',
       '«Publicar» genera el PDF con el diseño de la iglesia; «Ver PDF» lo abre. Los PDF se borran solos a las 3 semanas, igual que los repertorios; el orden se conserva y puedes copiarlo.'] },
+    { id: 'calendario', vista: 'calendario', alguno: ['com_eventos', 'com_publicaciones', 'com_solicitudes'], ic: '🗓️', t: 'Calendario', q: 'Todo lo que pasa en la iglesia y en Comunicación, en un solo calendario.', p: [
+      'Azul: eventos de la iglesia, solicitudes de la congregación o ministerios y las publicaciones que salen de ellos. Naranja: trabajo propio de Comunicación (ajustes, archivos, material audiovisual).',
+      'Usa las etiquetas de arriba para ocultar o mostrar cada color. En el móvil se ve como lista por días.',
+      'Pulsa cualquier elemento para ver el detalle y abrirlo en su sección. Cada persona ve solo lo que sus permisos le permiten.',
+      'Para un evento, ábrelo en «Calendario de eventos» y pulsa «Añadir material al calendario» para preparar el cartel, el vídeo o el anuncio.'] },
     { id: 'com_publicaciones', vista: 'modulo:com_publicaciones', modulo: 'com_publicaciones', ic: '📅', t: 'Calendario de publicaciones', q: 'Qué se publica, dónde y para cuándo.', p: [
       'Cada publicación tiene canal, fecha, prioridad, responsable y estado (idea, diseño, listo, publicado).',
       'Cambia el estado desde la propia tarjeta. Cuando pasa a «listo» se avisa a Proyección y Transmisión.',
@@ -2837,6 +2956,12 @@
     { id: 'com_reuniones', vista: 'modulo:com_reuniones', modulo: 'com_reuniones', ic: '🤝', t: 'Reuniones', q: 'Temas tratados y acuerdos del ministerio.', p: [
       'Abre una reunión para leer sus temas y acuerdos.',
       'Con permiso, «Nueva reunión»: fecha, asistentes (solo nombres), temas, acuerdos y próxima fecha.'] },
+    { id: 'com_autorizaciones', vista: 'modulo:com_autorizaciones', modulo: 'com_autorizaciones', ic: '📷', t: 'Autorizaciones de imagen', q: 'Quién ha autorizado publicar sus fotos y vídeos.', p: [
+      'ANTES de publicar una foto o un vídeo, busca a la persona. Solo se puede publicar si está «Vigente» y el uso (fotos, vídeos, redes, proyección o web) está marcado.',
+      '«Caduca pronto» significa que le quedan menos de 30 días: avisa al pastor para renovarla. «Caducada» o «Revocada» = NO publicar.',
+      'Con permiso, «Nueva autorización»: nombre, si es menor (y el nombre de su tutor), usos, fecha de firma, caducidad y, si quieres, el documento firmado (PDF, PNG o JPG).',
+      'Guarda solo nombres. No escribas DNI, teléfonos ni direcciones.',
+      'Si una familia retira el permiso, pulsa «Revocar»: se avisa a redes, proyección y transmisión.'] },
     { id: 'preparacion', vista: 'preparacion', admin: true, ic: '✅', t: 'Preparación del domingo', q: 'Estado del material para el próximo culto.', p: [
       'Comprueba qué material falta para el próximo culto y quién es responsable de cada parte.'] },
     { id: 'historial', vista: 'historial', admin: true, ic: '🕘', t: 'Historial', q: 'Quién hizo qué y cuándo.', p: [
@@ -2861,7 +2986,7 @@
     const q = sinTildes($('ay-buscar').value.trim());
     const tiene = {}; estado.modulos.forEach(function (m) { tiene[m.modulo_id] = true; });
     const admin = !!estado.usuario.esAdminGeneral;
-    const lista = GUIA.filter(function (g) { return (!g.modulo || tiene[g.modulo]) && (!g.admin || admin) && (!q || sinTildes(g.t + ' ' + g.q + ' ' + g.p.join(' ')).indexOf(q) >= 0); });
+    const lista = GUIA.filter(function (g) { return (!g.modulo || tiene[g.modulo]) && (!g.alguno || g.alguno.some(function (k) { return tiene[k]; })) && (!g.admin || admin) && (!q || sinTildes(g.t + ' ' + g.q + ' ' + g.p.join(' ')).indexOf(q) >= 0); });
     if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: 'No hay nada con esa búsqueda.' })); return; }
     lista.forEach(function (g, i) {
       const det = crear('details', { clase: 'ay-item' }, [
@@ -2978,8 +3103,199 @@
     catch (err) { $('reu-msg').textContent = err.mensaje || 'No se pudo eliminar.'; }
   }
 
+  // --- Autorizaciones de imagen ---
+  const au = { datos: null, edit: null, iniciado: false };
+  const AU_ESTADO = { vigente: 'Vigente', por_caducar: 'Caduca pronto', caducada: 'Caducada', revocada: 'Revocada' };
+
+  function iniciarAutorizaciones() {
+    if (au.iniciado) return; au.iniciado = true;
+    $('aut-nueva').addEventListener('click', function () { abrirAutorizacion(null); });
+    $('aut-cerrar').addEventListener('click', function () { $('aut-dialogo').close(); });
+    $('aut-guardar').addEventListener('click', guardarAutorizacion);
+    $('aut-menor').addEventListener('change', function () { $('aut-tutor-label').hidden = !$('aut-menor').checked; });
+    $('aut-buscar').addEventListener('input', pintarAutorizaciones);
+    $('aut-f-estado').addEventListener('change', pintarAutorizaciones);
+    $('aut-ver-doc').addEventListener('click', function () { if (au.edit) abrirDesdeApi('autorizaciones_documento', { aut_id: au.edit.aut_id }, 'Autorización de ' + au.edit.persona); });
+    $('aut-revocar').addEventListener('click', revocarAutorizacion);
+    $('aut-eliminar').addEventListener('click', eliminarAutorizacion);
+  }
+
+  async function cargarAutorizaciones() {
+    iniciarAutorizaciones();
+    $('aut-lista').textContent = 'Cargando…';
+    try { const d = await api('autorizaciones_listar', {}); au.datos = d; $('aut-nueva').hidden = !d.puede_crear; pintarAutorizaciones(); }
+    catch (err) { $('aut-lista').textContent = ''; mensajeApp(err.mensaje || 'No se pudieron cargar las autorizaciones.', 'error'); }
+  }
+
+  function pintarAutorizaciones() {
+    const d = au.datos; if (!d) return;
+    const cont = $('aut-lista'); cont.textContent = '';
+    const c = d.cuenta;
+    $('aut-resumen').textContent = c.vigente + ' vigentes · ' + c.por_caducar + ' caducan pronto · ' + c.caducada + ' caducadas · ' + c.revocada + ' revocadas';
+    const q = sinTildes($('aut-buscar').value.trim()), fe = $('aut-f-estado').value;
+    const nomAl = {}; d.alcances.forEach(function (a) { nomAl[a.id] = a.nombre; });
+    const lista = d.autorizaciones.filter(function (a) { return (!fe || a.estado === fe) && (!q || sinTildes(a.persona).indexOf(q) >= 0); });
+    if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: d.autorizaciones.length ? 'No hay resultados. Si no aparece, NO hay autorización: no publiques su imagen.' : (d.puede_crear ? 'Todavía no hay autorizaciones. Pulsa «Nueva autorización».' : 'Todavía no hay autorizaciones registradas.') })); return; }
+    lista.forEach(function (a) {
+      const pills = [crear('span', { clase: 'pill au-' + a.estado, texto: AU_ESTADO[a.estado] })];
+      if (a.menor) pills.push(crear('span', { clase: 'pill', texto: 'Menor' }));
+      a.alcance.forEach(function (x) { pills.push(crear('span', { clase: 'pill', texto: nomAl[x] || x })); });
+      const meta = ['Firmada el ' + fechaLarga(a.fecha_firma), a.fecha_caduca ? 'Caduca el ' + fechaLarga(a.fecha_caduca) : 'Sin caducidad (hasta que se revoque)'];
+      if (d.puede_editar && a.menor && a.tutor) meta.push('Tutor: ' + a.tutor);
+      const cuerpo = crear('div', { clase: 'pub-cuerpo' }, [crear('h3', { texto: a.persona }), crear('div', { clase: 'pub-pills' }, pills), crear('div', { clase: 'pub-meta', texto: meta.join(' · ') })]);
+      if (d.puede_editar && a.nota) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: a.nota }));
+      if (d.puede_editar && !a.tiene_documento) cuerpo.appendChild(crear('div', { clase: 'pub-meta', texto: '⚠ Sin documento firmado guardado' }));
+      if (d.puede_editar) cuerpo.appendChild(crear('div', { clase: 'pub-acc' }, [crear('button', { type: 'button', texto: 'Abrir / editar', onclick: function () { abrirAutorizacion(a); } })]));
+      cont.appendChild(crear('div', { clase: 'pub-tarjeta' + (a.estado === 'caducada' || a.estado === 'revocada' ? ' vencida' : '') }, [
+        crear('div', { clase: 'pub-dia' }, [crear('strong', { texto: a.persona.charAt(0).toUpperCase() })]), cuerpo]));
+    });
+  }
+
+  function abrirAutorizacion(a) {
+    const d = au.datos; au.edit = a;
+    const caja = $('aut-alcance'); caja.textContent = ''; caja.appendChild(crear('legend', { texto: 'Autoriza para' }));
+    d.alcances.forEach(function (x) {
+      const i = crear('input', { type: 'checkbox', value: x.id }); i.checked = !!a && a.alcance.indexOf(x.id) >= 0;
+      caja.appendChild(crear('label', { clase: 'check' }, [i, crear('span', { texto: x.nombre })]));
+    });
+    $('aut-titulo-dialogo').textContent = a ? 'Editar autorización' : 'Nueva autorización';
+    $('aut-persona').value = a ? a.persona : ''; $('aut-menor').checked = !!a && a.menor; $('aut-tutor').value = a ? (a.tutor || '') : '';
+    $('aut-tutor-label').hidden = !$('aut-menor').checked;
+    $('aut-firma').value = a ? a.fecha_firma : d.hoy; $('aut-caduca').value = a ? a.fecha_caduca : ''; $('aut-nota').value = a ? (a.nota || '') : '';
+    $('aut-archivo').value = '';
+    const revocada = !!a && a.estado === 'revocada';
+    document.querySelectorAll('#aut-dialogo input, #aut-dialogo select').forEach(function (x) { x.disabled = revocada; });
+    $('aut-guardar').hidden = revocada;
+    $('aut-doc-actual').hidden = !(a && a.tiene_documento); $('aut-doc-actual').textContent = 'Ya hay un documento guardado. Si subes otro, sustituye al anterior.';
+    $('aut-ver-doc').hidden = !(a && a.tiene_documento);
+    $('aut-revocar').hidden = !(a && !revocada && d.puede_editar);
+    $('aut-eliminar').hidden = !(a && d.puede_eliminar);
+    $('aut-msg').textContent = revocada ? 'Esta autorización está revocada. Si vuelve a autorizar, crea una nueva.' : '';
+    $('aut-dialogo').showModal();
+  }
+
+  async function guardarAutorizacion() {
+    const alcance = []; document.querySelectorAll('#aut-alcance input:checked').forEach(function (i) { alcance.push(i.value); });
+    const datos = { aut_id: au.edit ? au.edit.aut_id : '', persona: $('aut-persona').value, menor: $('aut-menor').checked, tutor: $('aut-tutor').value, alcance: alcance,
+      fecha_firma: $('aut-firma').value, fecha_caduca: $('aut-caduca').value, nota: $('aut-nota').value };
+    $('aut-guardar').disabled = true; $('aut-msg').textContent = 'Guardando…';
+    try {
+      const f = $('aut-archivo').files[0];
+      if (f) {
+        if (f.size > 15 * 1024 * 1024) throw { mensaje: 'El archivo es demasiado grande (máx. 15 MB).' };
+        datos.base64 = await leerBase64(f);
+      }
+      await api('autorizaciones_guardar', datos);
+      $('aut-dialogo').close(); mensajeApp('Autorización guardada.', 'ok'); cargarAutorizaciones();
+    } catch (err) { $('aut-msg').textContent = (err && err.mensaje) || 'No se pudo guardar.'; }
+    finally { $('aut-guardar').disabled = false; }
+  }
+
+  async function revocarAutorizacion() {
+    if (!au.edit || !confirm('¿Revocar la autorización de ' + au.edit.persona + '? Se avisará a redes, proyección y transmisión para que no publiquen su imagen.')) return;
+    try { await api('autorizaciones_revocar', { aut_id: au.edit.aut_id, nota: $('aut-nota').value, confirmar: true }); $('aut-dialogo').close(); mensajeApp('Autorización revocada. Se ha avisado al equipo.', 'ok'); cargarAutorizaciones(); }
+    catch (err) { $('aut-msg').textContent = err.mensaje || 'No se pudo revocar.'; }
+  }
+
+  async function eliminarAutorizacion() {
+    if (!au.edit || !confirm('¿Eliminar este registro? El documento pasa a la papelera de Comunicación.')) return;
+    try { await api('autorizaciones_eliminar', { aut_id: au.edit.aut_id, confirmar: true }); $('aut-dialogo').close(); mensajeApp('Registro eliminado.', 'ok'); cargarAutorizaciones(); }
+    catch (err) { $('aut-msg').textContent = err.mensaje || 'No se pudo eliminar.'; }
+  }
+
   // --- Calendario de eventos ---
   const ev = { datos: null, edit: null, iniciado: false };
+
+  // ----- Calendario único (Fase 30) -----
+  const cal = { mes: null, items: [], iniciado: false, lista: null, cong: true, com: true };
+  const CAL_ICONO = { evento: '🗓️', solicitud: '📨', publicacion: '📅' };
+  const CAL_TIPO = { evento: 'Evento', solicitud: 'Solicitud', publicacion: 'Publicación' };
+  const CAL_MODULO = { com_eventos: 'el calendario de eventos', com_solicitudes: 'solicitudes', com_publicaciones: 'el calendario de publicaciones' };
+  function calStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function calRango() {
+    const p = fechaPartes(cal.mes), ini = new Date(p.anio, p.mes, 1, 12), fin = new Date(p.anio, p.mes + 1, 0, 12);
+    const a = new Date(ini); a.setDate(a.getDate() - ((ini.getDay() + 6) % 7));
+    const b = new Date(fin); b.setDate(b.getDate() + (6 - ((fin.getDay() + 6) % 7)));
+    return { a: a, b: b };
+  }
+  function iniciarCalendario() {
+    if (cal.iniciado) return; cal.iniciado = true;
+    const hoy = new Date(); cal.mes = calStr(new Date(hoy.getFullYear(), hoy.getMonth(), 1, 12));
+    cal.lista = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+    $('vista-calendario').classList.toggle('cal-vista-lista', !!cal.lista);
+    $('cal-ant').addEventListener('click', function () { cambiarMesCal(-1); });
+    $('cal-sig').addEventListener('click', function () { cambiarMesCal(1); });
+    $('cal-hoy').addEventListener('click', function () { const h = new Date(); cal.mes = calStr(new Date(h.getFullYear(), h.getMonth(), 1, 12)); cargarCalendario(); });
+    $('cal-f-cong').addEventListener('change', function () { cal.cong = this.checked; pintarCalendario(); });
+    $('cal-f-com').addEventListener('change', function () { cal.com = this.checked; pintarCalendario(); });
+    $('cal-vista').addEventListener('click', function () {
+      cal.lista = !cal.lista; $('vista-calendario').classList.toggle('cal-vista-lista', cal.lista);
+      $('cal-vista').textContent = cal.lista ? 'Ver como mes' : 'Ver como lista';
+    });
+    $('cal-cerrar').addEventListener('click', function () { $('cal-dialogo').close(); });
+  }
+  function cambiarMesCal(n) { const p = fechaPartes(cal.mes); cal.mes = calStr(new Date(p.anio, p.mes + n, 1, 12)); cargarCalendario(); }
+  async function cargarCalendario() {
+    iniciarCalendario();
+    const p = fechaPartes(cal.mes);
+    $('cal-mes').textContent = MESES_L[p.mes] + ' ' + p.anio;
+    $('cal-grid').textContent = 'Cargando…'; $('cal-agenda').textContent = '';
+    const r = calRango();
+    try {
+      const d = await api('calendario_listar', { desde: calStr(r.a), hasta: calStr(r.b) });
+      cal.items = d.items; cal.hoy = d.hoy; pintarCalendario();
+    } catch (err) { $('cal-grid').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el calendario.', 'error'); }
+  }
+  function itemCal(i, corto) {
+    const t = (CAL_ICONO[i.tipo] || '') + ' ' + (i.hora ? i.hora + ' ' : '') + i.titulo;
+    return crear('button', { type: 'button', clase: 'cal-item ' + (i.grupo === 'comunicacion' ? 'com' : ''), title: i.titulo, texto: t, onclick: function () { detalleCal(i); } });
+  }
+  function pintarCalendario() {
+    const grid = $('cal-grid'), ag = $('cal-agenda'); grid.textContent = ''; ag.textContent = '';
+    const vis = cal.items.filter(function (i) { return i.grupo === 'comunicacion' ? cal.com : cal.cong; });
+    const porDia = {}; vis.forEach(function (i) { (porDia[i.fecha] = porDia[i.fecha] || []).push(i); });
+    ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].forEach(function (x) { grid.appendChild(crear('div', { clase: 'cal-dow', texto: x })); });
+    const r = calRango(), pm = fechaPartes(cal.mes).mes;
+    for (let d = new Date(r.a); d <= r.b; d.setDate(d.getDate() + 1)) {
+      const k = calStr(d), lista = porDia[k] || [];
+      const celda = crear('div', { clase: 'cal-dia' + (d.getMonth() !== pm ? ' fuera' : '') + (k === cal.hoy ? ' hoy' : '') }, [crear('span', { clase: 'cal-num', texto: String(d.getDate()) })]);
+      lista.slice(0, 3).forEach(function (i) { celda.appendChild(itemCal(i)); });
+      if (lista.length > 3) celda.appendChild(crear('button', { type: 'button', clase: 'cal-mas', texto: '+' + (lista.length - 3) + ' más', onclick: function () { detalleDiaCal(k, lista); } }));
+      grid.appendChild(celda);
+    }
+    const dias = Object.keys(porDia).filter(function (k) { const p = fechaPartes(k); return p && p.mes === pm; }).sort();
+    if (!dias.length) ag.appendChild(crear('div', { clase: 'nota', texto: 'No hay nada este mes.' }));
+    dias.forEach(function (k) {
+      ag.appendChild(crear('div', { clase: 'cal-fecha', texto: fechaLarga(k) + (k === cal.hoy ? ' · hoy' : '') }));
+      porDia[k].forEach(function (i) {
+        ag.appendChild(crear('button', { type: 'button', clase: 'cal-fila ' + (i.grupo === 'comunicacion' ? 'com' : ''), onclick: function () { detalleCal(i); } }, [
+          crear('b', { texto: (CAL_ICONO[i.tipo] || '') + ' ' + (i.hora ? i.hora + ' · ' : '') + i.titulo }),
+          i.sub ? crear('small', { texto: i.sub }) : null,
+          crear('small', { texto: CAL_TIPO[i.tipo] + (i.estado ? ' · ' + i.estado : '') })
+        ]));
+      });
+    });
+  }
+  function detalleDiaCal(k, lista) {
+    const c = $('cal-detalle'); c.textContent = '';
+    c.appendChild(crear('h2', { texto: fechaLarga(k) }));
+    lista.forEach(function (i) { c.appendChild(crear('div', { style: 'margin:6px 0' }, [itemCal(i)])); });
+    $('cal-dialogo').showModal();
+  }
+  function detalleCal(i) {
+    const c = $('cal-detalle'); c.textContent = '';
+    c.appendChild(crear('h2', { texto: (CAL_ICONO[i.tipo] || '') + ' ' + i.titulo }));
+    c.appendChild(crear('div', { clase: 'pub-pills', style: 'margin:6px 0' }, [
+      crear('span', { clase: 'pill', texto: i.grupo === 'comunicacion' ? 'Comunicación' : 'Congregación y ministerios' }),
+      crear('span', { clase: 'pill', texto: CAL_TIPO[i.tipo] }),
+      i.estado ? crear('span', { clase: 'pill', texto: i.estado }) : null
+    ]));
+    c.appendChild(crear('p', { texto: fechaLarga(i.fecha) + (i.hora ? ' · ' + i.hora : '') }));
+    if (i.sub) c.appendChild(crear('p', { clase: 'nota', texto: i.sub }));
+    if (i.entrega) c.appendChild(crear('p', { clase: 'nota', texto: 'Entrega del material: ' + fechaLarga(i.entrega) }));
+    c.appendChild(crear('button', { type: 'button', clase: 'primario', texto: 'Abrir en ' + (CAL_MODULO[i.modulo] || 'su sección'), onclick: function () { $('cal-dialogo').close(); irA('modulo:' + i.modulo); } }));
+    $('cal-dialogo').showModal();
+  }
 
   function iniciarEventos() {
     if (ev.iniciado) return; ev.iniciado = true;
@@ -2988,6 +3304,7 @@
     $('evt-nuevo').addEventListener('click', function () { abrirEvento(null); });
     $('evt-cerrar').addEventListener('click', function () { $('evt-dialogo').close(); });
     $('evt-guardar').addEventListener('click', guardarEvento);
+    $('evt-mat-anadir').addEventListener('click', anadirMaterialEvento);
     $('evt-eliminar').addEventListener('click', eliminarEvento);
   }
 
@@ -3013,6 +3330,7 @@
       const pills = [crear('span', { clase: 'pill', texto: nomTipo[e.tipo] || e.tipo })];
       if (e.fecha === d.hoy) pills.push(crear('span', { clase: 'pill mia', texto: 'Hoy' }));
       else if (e.fecha < d.hoy) pills.push(crear('span', { clase: 'pill baja', texto: 'Pasado' }));
+      if (e.materiales && e.materiales.length) pills.push(crear('span', { clase: 'pill', texto: '📅 ' + e.materiales.length + (e.materiales.length === 1 ? ' material' : ' materiales') }));
       const hora = e.hora_inicio ? e.hora_inicio + (e.hora_fin ? '–' + e.hora_fin : '') : '';
       const meta = [hora, e.lugar].filter(Boolean).join(' · ');
       const cuerpo = crear('div', { clase: 'pub-cuerpo' }, [crear('h3', { texto: e.titulo }), crear('div', { clase: 'pub-pills' }, pills)]);
@@ -3034,7 +3352,30 @@
     const soloLeer = !!e && !d.puede_editar;
     document.querySelectorAll('#evt-dialogo input, #evt-dialogo select, #evt-dialogo textarea').forEach(function (x) { x.disabled = soloLeer; });
     $('evt-guardar').hidden = soloLeer; $('evt-eliminar').hidden = !(e && d.puede_eliminar); $('evt-msg').textContent = '';
+    // Material enlazado (publicaciones)
+    const mt = d.material, panel = $('evt-material');
+    panel.hidden = !(e && mt);
+    if (e && mt) {
+      const l = $('evt-mat-lista'); l.textContent = '';
+      if (!e.materiales || !e.materiales.length) l.textContent = 'Todavía no hay material preparado para este evento.';
+      else e.materiales.forEach(function (m) { l.appendChild(crear('div', { texto: '📅 ' + m.titulo + ' · ' + m.estado_nombre + ' · sale el ' + fechaCorta18(m.fecha_publicacion) })); });
+      $('evt-mat-nuevo').hidden = !(mt.puede_material && e.fecha >= d.hoy);
+      opcionesSelect($('evt-mat-canal'), mt.canales);
+      $('evt-mat-titulo').value = ''; $('evt-mat-fecha').value = e.fecha;
+      ['evt-mat-titulo', 'evt-mat-canal', 'evt-mat-fecha'].forEach(function (id) { $(id).disabled = false; });
+    }
     $('evt-dialogo').showModal();
+  }
+
+  async function anadirMaterialEvento() {
+    const e = ev.edit; if (!e) return;
+    if (!$('evt-mat-fecha').value) { $('evt-msg').textContent = 'Elige la fecha en que se publica.'; return; }
+    $('evt-mat-anadir').disabled = true; $('evt-msg').textContent = 'Añadiendo…';
+    try {
+      await api('eventos_a_calendario', { evento_id: e.evento_id, canal: $('evt-mat-canal').value, fecha_publicacion: $('evt-mat-fecha').value, titulo: $('evt-mat-titulo').value });
+      $('evt-dialogo').close(); mensajeApp('Material añadido al calendario de publicaciones.', 'ok'); memBorrarTodo(); cargarEventos();
+    } catch (err) { $('evt-msg').textContent = err.mensaje || 'No se pudo añadir.'; }
+    finally { $('evt-mat-anadir').disabled = false; }
   }
 
   async function guardarEvento() {
@@ -3479,6 +3820,7 @@
       if (p.requiere_aprobacion) pills.push(crear('span', { clase: 'pill pa-' + p.aprob_etapa, texto: p.puede_decidir ? '⏳ Pendiente de tu decisión' : p.aprob_etapa_nombre }));
       if (p.es_mia) pills.push(crear('span', { clase: 'pill mia', texto: 'Mía' }));
       if (p.solicitud) pills.push(crear('span', { clase: 'pill', texto: '📨 Solicitud: ' + p.solicitud.titulo }));
+      if (p.evento) pills.push(crear('span', { clase: 'pill', texto: '🗓️ Evento: ' + p.evento.titulo }));
       const meta = [];
       if (p.fecha_entrega) meta.push('Entrega del diseño: ' + fechaCorta18(p.fecha_entrega));
       meta.push(p.responsable ? 'Responsable: ' + p.responsable : 'Sin responsable');
@@ -3516,7 +3858,8 @@
     document.querySelectorAll('#pub-dialogo input, #pub-dialogo select, #pub-dialogo textarea').forEach(function (e) { e.disabled = soloLeer; });
     $('pub-guardar').hidden = soloLeer; $('pub-eliminar').hidden = !(p && d.puede_eliminar);
     $('pub-estado-msg').textContent = '';
-    $('pub-origen').hidden = !(p && p.solicitud);
+    $('pub-origen').hidden = !(p && (p.solicitud || p.evento));
+    if (p && p.evento && !p.solicitud) $('pub-origen').textContent = '🗓️ Material para el evento «' + p.evento.titulo + '».';
     if (p && p.solicitud) $('pub-origen').textContent = '📨 Viene de la solicitud «' + p.solicitud.titulo + '»' + (p.solicitud.ministerio ? ' (' + p.solicitud.ministerio + ')' : '') + '.';
     // Aprobación del pastor
     const ap = d.aprobacion || { es_decisor: false };
