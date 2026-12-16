@@ -855,10 +855,10 @@
       <div id="ped-detalle-cuerpo"></div>
     </dialog>
 
-    <!-- Calendario de publicaciones (Fase 18) -->
+    <!-- Publicaciones de Comunicación (Fase 18) -->
     <section id="vista-publicaciones" class="vista" hidden>
       <div class="ped-barra">
-        <div><h2 style="margin:0">Calendario de publicaciones</h2><div class="nota" style="margin:2px 0 0">Qué se publica, dónde, cuándo y para cuándo debe estar el diseño</div></div>
+        <div><h2 style="margin:0">Publicaciones de Comunicación</h2><div class="nota" style="margin:2px 0 0">Trabajo del equipo de Comunicación: qué se publica, dónde, cuándo y para cuándo debe estar el diseño</div></div>
         <button id="pub-nueva" class="primario" type="button" hidden>+ Nueva publicación</button>
       </div>
       <div class="oc-campos">
@@ -988,7 +988,7 @@
       </div>
     </dialog>
 
-    <!-- Calendario de eventos (Fase 22) -->
+    <!-- Eventos de la iglesia (Fase 22) -->
     <!-- Calendario único (Fase 30) -->
     <section id="vista-calendario" class="vista" hidden>
       <div class="ped-barra">
@@ -1017,7 +1017,7 @@
 
     <section id="vista-eventos" class="vista" hidden>
       <div class="ped-barra">
-        <div><h2 style="margin:0">Calendario de eventos</h2><div class="nota" style="margin:2px 0 0">Cultos especiales, ensayos, reuniones y salidas</div></div>
+        <div><h2 style="margin:0">Eventos de la iglesia</h2><div class="nota" style="margin:2px 0 0">Programa de la iglesia y los ministerios: cultos, ensayos, reuniones y salidas</div></div>
         <button id="evt-nuevo" class="primario" type="button" hidden>+ Nuevo evento</button>
       </div>
       <div class="oc-campos">
@@ -1438,7 +1438,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], calendario: ['🗓️', 'Calendario'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Eventos'], 'modulo:com_reuniones': ['🤝', 'Reuniones'], 'modulo:com_autorizaciones': ['📷', 'Imagen'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publ. Com.'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Ev. iglesia'], 'modulo:com_reuniones': ['🤝', 'Reuniones'], 'modulo:com_autorizaciones': ['📷', 'Imagen'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos'], ayuda: ['❓', 'Ayuda']
   };
 
@@ -2922,8 +2922,8 @@
       'Azul: eventos de la iglesia, solicitudes de la congregación o ministerios y las publicaciones que salen de ellos. Naranja: trabajo propio de Comunicación (ajustes, archivos, material audiovisual).',
       'Usa las etiquetas de arriba para ocultar o mostrar cada color. En el móvil se ve como lista por días.',
       'Pulsa cualquier elemento para ver el detalle y abrirlo en su sección. Cada persona ve solo lo que sus permisos le permiten.',
-      'Para un evento, ábrelo en «Calendario de eventos» y pulsa «Añadir material al calendario» para preparar el cartel, el vídeo o el anuncio.'] },
-    { id: 'com_publicaciones', vista: 'modulo:com_publicaciones', modulo: 'com_publicaciones', ic: '📅', t: 'Calendario de publicaciones', q: 'Qué se publica, dónde y para cuándo.', p: [
+      'Para un evento, ábrelo en «Eventos de la iglesia» y pulsa «Añadir material al calendario» para preparar el cartel, el vídeo o el anuncio.'] },
+    { id: 'com_publicaciones', vista: 'modulo:com_publicaciones', modulo: 'com_publicaciones', ic: '📅', t: 'Publicaciones de Comunicación', q: 'Qué se publica, dónde y para cuándo.', p: [
       'Cada publicación tiene canal, fecha, prioridad, responsable y estado (idea, diseño, listo, publicado).',
       'Cambia el estado desde la propia tarjeta. Cuando pasa a «listo» se avisa a Proyección y Transmisión.',
       'La etiqueta roja indica que la fecha de entrega del diseño ya pasó.',
@@ -2949,7 +2949,7 @@
       'Busca un equipo y cambia su estado desde la tarjeta (operativo, a revisar, averiado, prestado, de baja).',
       'Si lo prestas, escribe solo el nombre de quien lo lleva y, si quieres, la fecha de devolución. Si se pasa, sale en rojo.',
       'Al marcar un equipo como «averiado» se avisa a los administradores.'] },
-    { id: 'com_eventos', vista: 'modulo:com_eventos', modulo: 'com_eventos', ic: '🗓️', t: 'Calendario de eventos', q: 'Cultos especiales, ensayos, reuniones y salidas.', p: [
+    { id: 'com_eventos', vista: 'modulo:com_eventos', modulo: 'com_eventos', ic: '🗓️', t: 'Eventos de la iglesia', q: 'Cultos especiales, ensayos, reuniones y salidas.', p: [
       'Los próximos eventos salen por orden, con hora y lugar. Filtra por tipo.',
       'Marca «Ver también los últimos 60 días» para consultar los pasados.',
       'Con permiso, «Nuevo evento» lo añade y avisa al equipo técnico.'] },
@@ -3203,14 +3203,14 @@
     catch (err) { $('aut-msg').textContent = err.mensaje || 'No se pudo eliminar.'; }
   }
 
-  // --- Calendario de eventos ---
+  // --- Eventos de la iglesia ---
   const ev = { datos: null, edit: null, iniciado: false };
 
   // ----- Calendario único (Fase 30) -----
   const cal = { mes: null, items: [], iniciado: false, lista: null, cong: true, com: true };
   const CAL_ICONO = { evento: '🗓️', solicitud: '📨', publicacion: '📅' };
   const CAL_TIPO = { evento: 'Evento', solicitud: 'Solicitud', publicacion: 'Publicación' };
-  const CAL_MODULO = { com_eventos: 'el calendario de eventos', com_solicitudes: 'solicitudes', com_publicaciones: 'el calendario de publicaciones' };
+  const CAL_MODULO = { com_eventos: 'eventos de la iglesia', com_solicitudes: 'solicitudes', com_publicaciones: 'publicaciones de Comunicación' };
   function calStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function calRango() {
     const p = fechaPartes(cal.mes), ini = new Date(p.anio, p.mes, 1, 12), fin = new Date(p.anio, p.mes + 1, 0, 12);
@@ -3373,7 +3373,7 @@
     $('evt-mat-anadir').disabled = true; $('evt-msg').textContent = 'Añadiendo…';
     try {
       await api('eventos_a_calendario', { evento_id: e.evento_id, canal: $('evt-mat-canal').value, fecha_publicacion: $('evt-mat-fecha').value, titulo: $('evt-mat-titulo').value });
-      $('evt-dialogo').close(); mensajeApp('Material añadido al calendario de publicaciones.', 'ok'); memBorrarTodo(); cargarEventos();
+      $('evt-dialogo').close(); mensajeApp('Material añadido a las publicaciones de Comunicación.', 'ok'); memBorrarTodo(); cargarEventos();
     } catch (err) { $('evt-msg').textContent = err.mensaje || 'No se pudo añadir.'; }
     finally { $('evt-mat-anadir').disabled = false; }
   }
@@ -3756,7 +3756,7 @@
     setTimeout(function () { v.focus(); v.print(); }, 300);
   }
 
-  // ---------- Fase 18: Calendario de publicaciones y Banco de recursos ----------
+  // ---------- Fase 18: Publicaciones de Comunicación y Banco de recursos ----------
   const pb = { datos: null, edit: null, iniciado: false };
   const rc = { datos: null, edit: null, iniciado: false };
   const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -4529,11 +4529,11 @@
     const aviso = crear('div', { id: 'ped-aviso', clase: 'nota', role: 'status' });
     c.appendChild(bloqueMaterial(p));
 
-    // Calendario de publicaciones
+    // Publicaciones de Comunicación
     if (p.calendario) {
       const k = p.calendario;
       c.appendChild(crear('div', { clase: 'ped-bloque' }, [
-        crear('h4', { texto: '📅 En el calendario de publicaciones' }),
+        crear('h4', { texto: '📅 En las publicaciones de Comunicación' }),
         crear('div', { texto: k.canal_nombre + ' · ' + fechaLarga(k.fecha_publicacion) }),
         crear('div', { texto: 'Estado: ' + k.estado_nombre + ' · Aprobación: ' + k.aprobacion }),
         crear('div', { clase: 'nota', texto: 'Esta solicitud avanza sola según lo que pase en la publicación.' }),
@@ -4543,12 +4543,12 @@
       const selC = crear('select', { 'aria-label': 'Canal' }, (p.canales_calendario || []).map(function (x) { return crear('option', { value: x.id, texto: x.nombre }); }));
       const fechaC = crear('input', { type: 'date', value: p.fecha_evento || p.fecha_limite || '', 'aria-label': 'Fecha de publicación' });
       c.appendChild(crear('div', { clase: 'ped-bloque' }, [
-        crear('h4', { texto: '📅 Pasar al calendario de publicaciones' }),
+        crear('h4', { texto: '📅 Pasar a las publicaciones de Comunicación' }),
         crear('div', { clase: 'nota', texto: 'Se crea la publicación con los datos de esta solicitud. El pastor aprobará el guion y el resultado.' }),
         selC, fechaC,
         crear('button', { type: 'button', clase: 'primario', texto: 'Añadir al calendario', onclick: function () {
           if (!fechaC.value) { $('ped-aviso').textContent = 'Elige la fecha de publicación.'; return; }
-          accionPedido('pedidos_a_calendario', { pedido_id: p.pedido_id, canal: selC.value, fecha_publicacion: fechaC.value }, 'Añadida al calendario de publicaciones.');
+          accionPedido('pedidos_a_calendario', { pedido_id: p.pedido_id, canal: selC.value, fecha_publicacion: fechaC.value }, 'Añadida a las publicaciones de Comunicación.');
         } })
       ]));
     }
