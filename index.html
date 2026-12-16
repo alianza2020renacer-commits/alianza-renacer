@@ -623,6 +623,7 @@
       <div class="tarjeta">
         <div class="cabecera-modulo">
           <h2 id="modulo-titulo"></h2>
+          <button id="doc-boton-lote" type="button" hidden>Rellenar intérpretes</button>
           <button id="doc-boton-nuevo" class="primario" type="button" hidden>＋ Añadir</button>
         </div>
 
@@ -836,6 +837,17 @@
         <button id="pub-guardar" class="primario grande" type="button">GUARDAR</button>
         <button id="pub-eliminar" type="button" hidden>Eliminar</button>
         <div id="pub-estado-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
+    <dialog id="il-dialogo" class="ped-dialogo">
+      <button id="il-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2>Rellenar intérpretes</h2>
+      <div class="nota" id="il-resumen" style="margin-bottom:8px"></div>
+      <div id="il-lista" class="formulario-doc"></div>
+      <div class="formulario-doc">
+        <button id="il-guardar" class="primario grande" type="button">GUARDAR LOS ESCRITOS</button>
+        <div id="il-msg" class="nota" role="status"></div>
       </div>
     </dialog>
 
@@ -1668,6 +1680,7 @@
   }
 
   async function cargarDocumentos(id, mantenerFormulario) {
+    iniciarLoteInterpretes();
     docs.modulo = id;
     docs.editando = null;
     $('doc-lista').textContent = '';
@@ -1705,6 +1718,7 @@
 
     $('doc-boton-nuevo').hidden = !docs.acciones.crear;
     $('doc-nueva-cat').hidden = !docs.acciones.modificar;
+    $('doc-boton-lote').hidden = !docs.acciones.modificar;
     $('doc-tono-label').hidden = docs.modulo !== 'charts';
     const catForm = $('doc-categoria');
     const previaForm = catForm.value;
@@ -2670,6 +2684,47 @@
       $('cua-dialogo').close(); mensajeApp('Cuadrante guardado' + (r.avisados ? ' · ' + r.avisados + ' persona(s) avisada(s).' : '.'), 'ok'); cargarCuadrante();
     } catch (err) { $('cua-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
     finally { $('cua-guardar').disabled = false; }
+  }
+
+  // --- Rellenar intérpretes en bloque ---
+  const il = { iniciado: false, modulo: '' };
+
+  function iniciarLoteInterpretes() {
+    if (il.iniciado) return; il.iniciado = true;
+    $('doc-boton-lote').addEventListener('click', abrirLoteInterpretes);
+    $('il-cerrar').addEventListener('click', function () { $('il-dialogo').close(); });
+    $('il-guardar').addEventListener('click', guardarLoteInterpretes);
+  }
+
+  async function abrirLoteInterpretes() {
+    il.modulo = docs.modulo; const lista = $('il-lista'); lista.textContent = 'Cargando…'; $('il-msg').textContent = ''; $('il-guardar').hidden = true;
+    $('il-dialogo').showModal();
+    try {
+      const d = await api('interpretes_pendientes', { modulo_id: il.modulo });
+      lista.textContent = '';
+      $('il-resumen').textContent = d.pendientes.length
+        ? 'Sin intérprete: ' + d.pendientes.length + ' de ' + d.total + '. Escribe los que sepas; los que dejes vacíos no se tocan. Los que ya traen nombre son sugerencias de otra versión de la misma canción.'
+        : '¡Todo al día! Los ' + d.total + ' documentos tienen intérprete.';
+      d.pendientes.slice(0, 120).forEach(function (p) {
+        const inp = crear('input', { type: 'text', maxlength: '60', value: p.sugerido || '', placeholder: 'Intérprete o grupo', 'aria-label': 'Intérprete de ' + p.titulo });
+        inp.setAttribute('data-doc', p.doc_id);
+        lista.appendChild(crear('label', {}, [crear('span', { texto: p.titulo + (p.tono ? ' · Tono ' + p.tono : '') + (p.sugerido ? ' (sugerido)' : '') }), inp]));
+      });
+      $('il-guardar').hidden = !d.pendientes.length;
+      if (d.pendientes.length > 120) lista.appendChild(crear('div', { clase: 'nota', texto: 'Se muestran los primeros 120. Guarda y vuelve a abrir para seguir.' }));
+    } catch (err) { lista.textContent = ''; $('il-msg').textContent = err.mensaje || 'No se pudo cargar la lista.'; }
+  }
+
+  async function guardarLoteInterpretes() {
+    const cambios = [];
+    document.querySelectorAll('#il-lista input[data-doc]').forEach(function (i) { const v = i.value.trim(); if (v) cambios.push({ doc_id: i.getAttribute('data-doc'), interprete: v }); });
+    if (!cambios.length) { $('il-msg').textContent = 'No has escrito ningún intérprete.'; return; }
+    $('il-guardar').disabled = true; $('il-msg').textContent = 'Guardando…';
+    try {
+      const r = await api('interpretes_guardar_lote', { modulo_id: il.modulo, cambios: cambios });
+      $('il-dialogo').close(); mensajeApp(r.guardados + ' documentos actualizados.', 'ok'); memBorrarTodo(); bib.cargado = false; cargarDocumentos(il.modulo);
+    } catch (err) { $('il-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
+    finally { $('il-guardar').disabled = false; }
   }
 
   // --- Calendario de eventos ---
