@@ -540,6 +540,15 @@
   .ay-ic { font-size: 1.4rem; }
   .ay-item ol { margin: 10px 0 10px 18px; padding: 0; line-height: 1.5; }
   .ay-item li { margin-bottom: 4px; }
+  .pa-aviso { background: rgba(224,160,40,.16); border: 1px solid rgba(224,160,40,.55); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-weight: 600; }
+  .pa-panel { border: 1px solid var(--borde); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; background: rgba(120,140,190,.08); }
+  .pa-estado { font-weight: 700; }
+  .pa-comentario { border-left: 4px solid #e0a028; padding: 4px 10px; font-style: italic; }
+  .pa-hist-t { font-weight: 700; margin-top: 4px; }
+  .pa-hist-f { font-size: .88rem; color: var(--suave); }
+  .pill.pa-guion_pendiente, .pill.pa-resultado_pendiente { background: rgba(224,160,40,.2); border-color: #e0a028; }
+  .pill.pa-guion_cambios, .pill.pa-resultado_cambios { background: rgba(200,60,60,.18); border-color: #c83c3c; }
+  .pill.pa-guion_ok, .pill.pa-resultado_ok { background: rgba(60,160,90,.18); border-color: #3ca05a; }
 </style>
 </head>
 <body>
@@ -824,7 +833,9 @@
         <label>Estado<select id="pub-f-estado"></select></label>
         <label>Canal<select id="pub-f-canal"></select></label>
         <label class="check" style="flex-direction:row;align-items:center;gap:6px;color:inherit"><input id="pub-f-mias" type="checkbox"><span>Solo las mías</span></label>
+        <label id="pub-f-pend-label" class="check" style="flex-direction:row;align-items:center;gap:6px;color:inherit" hidden><input id="pub-f-pend" type="checkbox"><span>Pendientes de mi aprobación</span></label>
       </div>
+      <div id="pub-aviso-pastor" class="pa-aviso" hidden></div>
       <div id="pub-lista" aria-live="polite"></div>
     </section>
 
@@ -840,7 +851,20 @@
         <label>Estado<select id="pub-estado"></select></label>
         <label>Responsable<select id="pub-resp"></select></label>
         <label>Notas<textarea id="pub-notas" rows="3" maxlength="600"></textarea></label>
-        <label>Enlace (Canva, Drive, YouTube…)<input id="pub-enlace" type="url" maxlength="500" placeholder="https://"></label>
+        <label>Enlace del borrador o resultado (Canva, Drive, YouTube…)<input id="pub-enlace" type="url" maxlength="500" placeholder="https://"></label>
+        <label>Guion o idea (lo revisa el pastor)<textarea id="pub-guion" rows="6" maxlength="3000" placeholder="Qué se va a mostrar, qué se va a decir, duración, música…"></textarea></label>
+        <label id="pub-requiere-label" class="check" style="flex-direction:row;align-items:center;gap:6px;color:inherit"><input id="pub-requiere" type="checkbox" checked><span>Requiere la aprobación del pastor</span></label>
+        <div id="pub-aprob" class="pa-panel" hidden>
+          <div id="pub-aprob-estado" class="pa-estado"></div>
+          <div id="pub-aprob-comentario" class="pa-comentario" hidden></div>
+          <label id="pub-nota-label">Comentario<textarea id="pub-nota" rows="2" maxlength="500" placeholder="Nota para el pastor, o tu comentario si eres el pastor"></textarea></label>
+          <div class="pub-acc">
+            <button id="pub-enviar" class="primario" type="button" hidden>Enviar al pastor</button>
+            <button id="pub-aprobar" class="primario" type="button" hidden>✔ Aprobar</button>
+            <button id="pub-cambios" type="button" hidden>✎ Pedir cambios</button>
+          </div>
+          <div id="pub-historial" class="pa-historial"></div>
+        </div>
         <button id="pub-guardar" class="primario grande" type="button">GUARDAR</button>
         <button id="pub-eliminar" type="button" hidden>Eliminar</button>
         <div id="pub-estado-msg" class="nota" role="status"></div>
@@ -2781,7 +2805,10 @@
     { id: 'com_publicaciones', vista: 'modulo:com_publicaciones', modulo: 'com_publicaciones', ic: '📅', t: 'Calendario de publicaciones', q: 'Qué se publica, dónde y para cuándo.', p: [
       'Cada publicación tiene canal, fecha, prioridad, responsable y estado (idea, diseño, listo, publicado).',
       'Cambia el estado desde la propia tarjeta. Cuando pasa a «listo» se avisa a Proyección y Transmisión.',
-      'La etiqueta roja indica que la fecha de entrega del diseño ya pasó.'] },
+      'La etiqueta roja indica que la fecha de entrega del diseño ya pasó.',
+      'Aprobación del pastor: quien lleva la publicación escribe el guion o idea y pulsa «Enviar el guion al pastor». El pastor lo aprueba o pide cambios (con comentario). Hasta que no se aprueba, no se puede pasar a «diseño».',
+      'Cuando el trabajo está hecho se pega el enlace del resultado y se pulsa «Enviar el resultado al pastor». Hasta que lo aprueba no se puede pasar a «listo» ni «publicado».',
+      'El pastor ve el aviso «Pendientes de mi aprobación» y puede filtrar solo esas publicaciones.'] },
     { id: 'com_recursos', vista: 'modulo:com_recursos', modulo: 'com_recursos', ic: '🗂️', t: 'Banco de recursos', q: 'Logos, fondos, carteles y vídeos listos para usar.', p: [
       'Busca por nombre o categoría y pulsa para abrir. Los archivos se abren desde la web, no desde Drive.',
       'Con permiso puedes subir PDF, PNG o JPG (máx. 15 MB) o añadir un enlace de Drive, YouTube, Vimeo, Canva…'] },
@@ -3403,7 +3430,10 @@
 
   function iniciarPublicaciones() {
     if (pb.iniciado) return; pb.iniciado = true;
-    ['pub-f-estado', 'pub-f-canal', 'pub-f-mias'].forEach(function (id) { $(id).addEventListener('change', pintarPublicaciones); });
+    ['pub-f-estado', 'pub-f-canal', 'pub-f-mias', 'pub-f-pend'].forEach(function (id) { $(id).addEventListener('change', pintarPublicaciones); });
+    $('pub-enviar').addEventListener('click', enviarAprobacionPub);
+    $('pub-aprobar').addEventListener('click', function () { decidirPub('aprobar'); });
+    $('pub-cambios').addEventListener('click', function () { decidirPub('cambios'); });
     $('pub-nueva').addEventListener('click', function () { abrirPublicacion(null); });
     $('pub-cerrar').addEventListener('click', function () { $('pub-dialogo').close(); });
     $('pub-guardar').addEventListener('click', guardarPublicacion);
@@ -3422,12 +3452,18 @@
     opcionesSelect($('pub-f-estado'), d.estados, 'Todos los estados');
     opcionesSelect($('pub-f-canal'), d.canales, 'Todos los canales');
     $('pub-nueva').hidden = !d.puede_crear;
+    const ap = d.aprobacion || { es_decisor: false, pendientes_decision: 0 };
+    $('pub-f-pend-label').hidden = !ap.es_decisor;
+    const av = $('pub-aviso-pastor');
+    av.hidden = !(ap.es_decisor && ap.pendientes_decision);
+    av.textContent = ap.pendientes_decision ? (ap.pendientes_decision === 1 ? 'Hay 1 publicación pendiente de tu aprobación.' : 'Hay ' + ap.pendientes_decision + ' publicaciones pendientes de tu aprobación.') : '';
   }
 
   function pintarPublicaciones() {
     const d = pb.datos, cont = $('pub-lista'); cont.textContent = '';
     const fe = $('pub-f-estado').value, fc = $('pub-f-canal').value, mias = $('pub-f-mias').checked;
-    const lista = d.publicaciones.filter(function (p) { return (!fe || p.estado === fe) && (!fc || p.canal === fc) && (!mias || p.es_mia); });
+    const pend = $('pub-f-pend').checked;
+    const lista = d.publicaciones.filter(function (p) { return (!fe || p.estado === fe) && (!fc || p.canal === fc) && (!mias || p.es_mia) && (!pend || p.puede_decidir); });
     if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: d.puede_crear ? 'No hay publicaciones. Pulsa «Nueva publicación».' : 'No hay publicaciones planificadas.' })); return; }
     const nombreEstado = {}; d.estados.forEach(function (e) { nombreEstado[e.id] = e.nombre; });
     let mesActual = '';
@@ -3437,6 +3473,7 @@
       if (mes !== mesActual) { mesActual = mes; cont.appendChild(crear('div', { clase: 'pub-mes', texto: mes })); }
       const pills = [crear('span', { clase: 'pill', texto: p.canal_nombre }), crear('span', { clase: 'pill ' + p.prioridad, texto: p.prioridad })];
       if (p.vencida) pills.push(crear('span', { clase: 'pill vencida', texto: 'Entrega vencida' }));
+      if (p.requiere_aprobacion) pills.push(crear('span', { clase: 'pill pa-' + p.aprob_etapa, texto: p.puede_decidir ? '⏳ Pendiente de tu decisión' : p.aprob_etapa_nombre }));
       if (p.es_mia) pills.push(crear('span', { clase: 'pill mia', texto: 'Mía' }));
       const meta = [];
       if (p.fecha_entrega) meta.push('Entrega del diseño: ' + fechaCorta18(p.fecha_entrega));
@@ -3454,7 +3491,7 @@
         acc.appendChild(sel);
       } else acc.appendChild(crear('span', { clase: 'pill', texto: nombreEstado[p.estado] || p.estado }));
       if (p.enlace) acc.appendChild(crear('a', { href: p.enlace, target: '_blank', rel: 'noopener noreferrer', texto: 'Abrir enlace' }));
-      acc.appendChild(crear('button', { type: 'button', texto: d.puede_editar ? 'Editar' : 'Ver', onclick: function () { abrirPublicacion(p); } }));
+      acc.appendChild(crear('button', { type: 'button', clase: p.puede_decidir ? 'primario' : '', texto: p.puede_decidir ? 'Revisar y decidir' : (d.puede_editar ? 'Editar' : 'Ver'), onclick: function () { abrirPublicacion(p); } }));
       cuerpo.appendChild(acc);
       cont.appendChild(crear('div', { clase: 'pub-tarjeta' + (p.vencida ? ' vencida' : '') }, [
         crear('div', { clase: 'pub-dia' }, [crear('strong', { texto: f ? String(f.dia) : '—' }), crear('small', { texto: f ? DIAS_C[f.sem] : '' })]), cuerpo]));
@@ -3475,13 +3512,74 @@
     document.querySelectorAll('#pub-dialogo input, #pub-dialogo select, #pub-dialogo textarea').forEach(function (e) { e.disabled = soloLeer; });
     $('pub-guardar').hidden = soloLeer; $('pub-eliminar').hidden = !(p && d.puede_eliminar);
     $('pub-estado-msg').textContent = '';
+    // Aprobación del pastor
+    const ap = d.aprobacion || { es_decisor: false };
+    $('pub-guion').value = p ? (p.guion || '') : '';
+    $('pub-guion').disabled = soloLeer || (!!p && !p.guion_editable);
+    $('pub-requiere').checked = p ? !!p.requiere_aprobacion : true;
+    $('pub-requiere').disabled = soloLeer || !ap.es_decisor;      // solo el pastor o el administrador pueden quitar la aprobación
+    $('pub-requiere-label').hidden = !!p && soloLeer;
+    const panel = $('pub-aprob'); panel.hidden = !(p && p.requiere_aprobacion);
+    $('pub-nota').value = '';
+    if (!panel.hidden) {
+      $('pub-aprob-estado').textContent = p.aprob_etapa_nombre;
+      const com = $('pub-aprob-comentario'); com.hidden = !p.aprob_comentario;
+      com.textContent = p.aprob_comentario ? (p.aprob_por ? p.aprob_por + ': ' : 'Pastor: ') + p.aprob_comentario : '';
+      const env = $('pub-enviar'); env.hidden = !p.siguiente_envio;
+      env.textContent = p.siguiente_envio === 'resultado' ? 'Enviar el resultado al pastor' : 'Enviar el guion al pastor';
+      $('pub-aprobar').hidden = !p.puede_decidir; $('pub-cambios').hidden = !p.puede_decidir;
+      const usaNota = !env.hidden || p.puede_decidir;
+      $('pub-nota-label').hidden = !usaNota; $('pub-nota').disabled = !usaNota;
+      $('pub-nota-label').firstChild.textContent = p.puede_decidir ? 'Tu comentario (obligatorio si pides cambios)' : 'Nota para el pastor (opcional)';
+      cargarHistorialPub(p.pub_id);
+    }
     $('pub-dialogo').showModal();
   }
 
-  async function guardarPublicacion() {
-    const datos = { pub_id: pb.edit ? pb.edit.pub_id : '', titulo: $('pub-titulo').value, canal: $('pub-canal').value, fecha_publicacion: $('pub-fecha').value,
+  async function cargarHistorialPub(id) {
+    const cont = $('pub-historial'); cont.textContent = '';
+    try {
+      const r = await api('publicaciones_historial', { pub_id: id });
+      if (!r.historial.length) return;
+      const ACC = { guion_enviado: 'envió el guion', resultado_enviado: 'envió el resultado', aprobado: 'aprobó', cambios_pedidos: 'pidió cambios' };
+      cont.appendChild(crear('div', { clase: 'pa-hist-t', texto: 'Historial' }));
+      r.historial.forEach(function (h) {
+        cont.appendChild(crear('div', { clase: 'pa-hist-f', texto: formatearFecha(h.fecha) + ' · ' + h.nombre + ' ' + (ACC[h.accion] || h.accion) + (h.comentario ? ' — ' + h.comentario : '') }));
+      });
+    } catch (err) { /* el historial es solo informativo */ }
+  }
+
+  function datosPub() {
+    return { pub_id: pb.edit ? pb.edit.pub_id : '', titulo: $('pub-titulo').value, canal: $('pub-canal').value, fecha_publicacion: $('pub-fecha').value,
       fecha_entrega: $('pub-entrega').value, prioridad: $('pub-prio').value, estado: $('pub-estado').value, responsable_email: $('pub-resp').value,
-      notas: $('pub-notas').value, enlace: $('pub-enlace').value.trim() };
+      notas: $('pub-notas').value, enlace: $('pub-enlace').value.trim(), guion: $('pub-guion').value, requiere_aprobacion: $('pub-requiere').checked };
+  }
+
+  async function enviarAprobacionPub() {
+    const p = pb.edit; if (!p || !p.siguiente_envio) return;
+    $('pub-enviar').disabled = true; $('pub-estado-msg').textContent = 'Enviando al pastor…';
+    try {
+      await api('publicaciones_guardar', datosPub());                       // primero se guarda lo escrito
+      await api('publicaciones_enviar', { pub_id: p.pub_id, a: p.siguiente_envio, nota: $('pub-nota').value });
+      $('pub-dialogo').close(); mensajeApp('Enviado al pastor. Le ha llegado un aviso.', 'ok'); memBorrarTodo(); cargarPublicaciones();
+    } catch (err) { $('pub-estado-msg').textContent = err.mensaje || 'No se pudo enviar.'; }
+    finally { $('pub-enviar').disabled = false; }
+  }
+
+  async function decidirPub(decision) {
+    const p = pb.edit; if (!p || !p.puede_decidir) return;
+    const nota = $('pub-nota').value.trim();
+    if (decision === 'cambios' && !nota) { $('pub-estado-msg').textContent = 'Escribe qué hay que cambiar.'; return; }
+    $('pub-aprobar').disabled = true; $('pub-cambios').disabled = true; $('pub-estado-msg').textContent = 'Guardando tu decisión…';
+    try {
+      await api('publicaciones_decidir', { pub_id: p.pub_id, decision: decision, nota: nota });
+      $('pub-dialogo').close(); mensajeApp(decision === 'aprobar' ? 'Aprobado. Se ha avisado al responsable.' : 'Cambios solicitados. Se ha avisado al responsable.', 'ok'); memBorrarTodo(); cargarPublicaciones();
+    } catch (err) { $('pub-estado-msg').textContent = err.mensaje || 'No se pudo guardar la decisión.'; }
+    finally { $('pub-aprobar').disabled = false; $('pub-cambios').disabled = false; }
+  }
+
+  async function guardarPublicacion() {
+    const datos = datosPub();
     $('pub-guardar').disabled = true; $('pub-estado-msg').textContent = 'Guardando…';
     try { await api('publicaciones_guardar', datos); $('pub-dialogo').close(); mensajeApp('Publicación guardada.', 'ok'); cargarPublicaciones(); }
     catch (err) { $('pub-estado-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
