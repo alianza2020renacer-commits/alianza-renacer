@@ -2610,8 +2610,9 @@
           lineas: b.lineas, canciones: b.canciones, minutos: b.minutos, hora_fija: b.hora_fija, destacar: b.destacar }; }) });
       d.sello = g.sello; oc.sucio = false;
       if (publicar) {
-        await api('ordenes_publicar', { orden_id: d.orden_id, sello: d.sello });
-        mensajeApp('Orden del culto publicado. El PDF está listo y el equipo ha sido avisado.', 'ok');
+        const pub = await api('ordenes_publicar', { orden_id: d.orden_id, sello: d.sello });
+        if (pub.diseno === 'docs') mensajeApp('Publicado, pero el PDF salió con el diseño sencillo (falló el diseño de la iglesia). Motivo: ' + (pub.motivo || 'desconocido') + '. Pásale este texto a Claude.', 'error');
+        else mensajeApp('Orden del culto publicado. El PDF está listo y el equipo ha sido avisado.', 'ok');
       } else mensajeApp('Guardado.', 'ok');
       oc.det = await api('ordenes_obtener', { orden_id: d.orden_id });
       pintarOrden();
