@@ -113,6 +113,7 @@
   .barra-doc input { width: 100%; }
   .doc-item { display: grid; gap: 10px; }
   .doc-titulo { font-weight: 600; word-break: break-word; }
+  .interprete { font-size: .88rem; color: var(--suave); margin: 1px 0 3px; word-break: break-word; }
   .doc-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
   .etiqueta.neutra { color: var(--suave); }
   .panel-nuevo { border: 1px dashed var(--borde); border-radius: var(--radio); padding: 14px; margin: 10px 0 14px; }
@@ -632,7 +633,7 @@
 
         <div id="doc-zona" hidden>
           <div class="barra-doc">
-            <input id="doc-buscar" type="text" placeholder="Buscar por título…" autocomplete="off" aria-label="Buscar por título">
+            <input id="doc-buscar" type="text" placeholder="Buscar por título o intérprete…" autocomplete="off" aria-label="Buscar por título o intérprete">
             <select id="doc-filtro-cat" aria-label="Filtrar por categoría"></select>
           </div>
           <div id="doc-contador" class="meta"></div>
@@ -641,6 +642,7 @@
             <div class="formulario-doc">
               <label>Archivo<input id="doc-archivo" type="file"></label>
               <label>Título<input id="doc-titulo" type="text" maxlength="150" autocomplete="off"></label>
+              <label>Intérprete o grupo (opcional)<input id="doc-interprete" type="text" maxlength="60" autocomplete="off" placeholder="Ej.: Marcos Witt, Hillsong…"></label>
               <label id="doc-tono-label" hidden>Tono<input id="doc-tono" type="text" maxlength="20" autocomplete="off" placeholder="Ej.: D, Bb, F#"></label>
               <label>Categoría<select id="doc-categoria"></select></label>
               <div class="acciones">
@@ -685,7 +687,7 @@
       <div class="tarjeta">
         <h2>Biblioteca de canciones</h2>
         <div class="barra-doc">
-          <input id="bib-buscar" type="text" placeholder="Buscar canción por título…" autocomplete="off" aria-label="Buscar canción">
+          <input id="bib-buscar" type="text" placeholder="Buscar por título o intérprete…" autocomplete="off" aria-label="Buscar canción">
           <select id="bib-filtro-cat" aria-label="Filtrar por categoría"></select>
           <select id="bib-filtro-estado" aria-label="Filtrar por estado"><option value="">Todas</option><option value="completas">✓ Completas</option><option value="incompletas">✕ Incompletas</option></select>
           <button id="bib-recargar" type="button">Actualizar</button>
@@ -1717,7 +1719,7 @@
     const texto = sinTildes($('doc-buscar').value.trim());
     const cat = $('doc-filtro-cat').value;
     const filtrados = docs.lista.filter(function (d) {
-      return (!texto || sinTildes(d.titulo).indexOf(texto) >= 0) && (!cat || d.categoria_id === cat);
+      return (!texto || sinTildes(d.titulo + ' ' + (d.interprete || '')).indexOf(texto) >= 0) && (!cat || d.categoria_id === cat);
     });
     $('doc-contador').textContent = filtrados.length === docs.lista.length
       ? docs.lista.length + (docs.lista.length === 1 ? ' documento' : ' documentos')
@@ -1751,7 +1753,7 @@
     if (docs.acciones.eliminar) acciones.appendChild(crear('button', { type: 'button', clase: 'peligro', texto: 'Eliminar', onclick: function () { eliminarDocumento(d); } }));
 
     return crear('div', { clase: 'doc-item' }, [
-      crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: d.titulo }), meta]),
+      crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: d.titulo }), d.interprete ? crear('div', { clase: 'interprete', texto: d.interprete }) : null, meta]),
       acciones
     ]);
   }
@@ -1759,17 +1761,19 @@
   function formularioEdicion(d) {
     const iTitulo = crear('input', { type: 'text', maxlength: '150', value: d.titulo, 'aria-label': 'Título' });
     const iTono = crear('input', { type: 'text', maxlength: '20', value: d.tono, 'aria-label': 'Tono' });
+    const iInt = crear('input', { type: 'text', maxlength: '60', value: d.interprete || '', 'aria-label': 'Intérprete' });
     const sCat = crear('select', { 'aria-label': 'Categoría' });
     llenarCategorias(sCat, false);
     sCat.value = d.categoria_id;
 
     const campos = [
       crear('label', {}, [crear('span', { texto: 'Título' }), iTitulo]),
+      crear('label', {}, [crear('span', { texto: 'Intérprete o grupo' }), iInt]),
       docs.modulo === 'charts' ? crear('label', {}, [crear('span', { texto: 'Tono' }), iTono]) : null,
       docs.categorias.length ? crear('label', {}, [crear('span', { texto: 'Categoría' }), sCat]) : null,
       crear('div', { clase: 'acciones' }, [
         crear('button', { type: 'button', clase: 'primario', texto: 'Guardar', onclick: function () {
-          guardarEdicion(d, iTitulo.value, iTono.value, docs.categorias.length ? sCat.value : undefined);
+          guardarEdicion(d, iTitulo.value, iTono.value, docs.categorias.length ? sCat.value : undefined, iInt.value);
         } }),
         crear('button', { type: 'button', texto: 'Cancelar', onclick: function () { docs.editando = null; pintarListaDocs(); } })
       ])
@@ -1777,8 +1781,8 @@
     return crear('div', { clase: 'formulario-doc' }, campos);
   }
 
-  async function guardarEdicion(d, titulo, tono, categoria) {
-    const datos = { doc_id: d.doc_id, titulo: titulo.trim() };
+  async function guardarEdicion(d, titulo, tono, categoria, interprete) {
+    const datos = { doc_id: d.doc_id, titulo: titulo.trim(), interprete: String(interprete || '').trim() };
     if (docs.modulo === 'charts') datos.tono = tono.trim();
     if (categoria !== undefined) datos.categoria_id = categoria || null;
     try {
@@ -1887,10 +1891,10 @@
     try {
       const base64 = await leerBase64(archivo);
       await api('documentos_subir', {
-        modulo_id: docs.modulo, titulo: titulo, tono: $('doc-tono').value.trim(),
+        modulo_id: docs.modulo, titulo: titulo, tono: $('doc-tono').value.trim(), interprete: $('doc-interprete').value.trim(),
         categoria_id: $('doc-categoria').value || null, base64: base64
       });
-      $('doc-archivo').value = ''; $('doc-titulo').value = ''; $('doc-tono').value = '';
+      $('doc-archivo').value = ''; $('doc-titulo').value = ''; $('doc-tono').value = ''; $('doc-interprete').value = '';
       progreso.textContent = '';
       $('doc-nuevo').hidden = true;
       mensajeApp('Documento añadido correctamente: ' + titulo, 'ok');
@@ -2093,7 +2097,7 @@
     const estadoSel = $('bib-filtro-estado').value;
     const esCompleta = function (c) { return !!c.letra_doc_id && c.charts.length > 0 && (!PRESENCIA_CUENTA_PARA_COMPLETA || !!c.presencia_doc_id); };
     const filtradas = bib.canciones.filter(function (c) {
-      return (!texto || sinTildes(c.titulo).indexOf(texto) >= 0) && (!cat || c.categoria === cat) &&
+      return (!texto || sinTildes(c.titulo + ' ' + (c.interprete || '')).indexOf(texto) >= 0) && (!cat || c.categoria === cat) &&
         (!estadoSel || (estadoSel === 'completas') === esCompleta(c));
     });
     const nCompletas = bib.canciones.filter(esCompleta).length;
@@ -2126,7 +2130,7 @@
       else meta.appendChild(crear('span', { clase: 'etiqueta tiene', texto: '✓ Presencia subida' }));
 
       cont.appendChild(crear('div', { clase: 'tarjeta ' + (completa ? 'es-completa' : 'es-incompleta'), style: 'margin:0' }, [
-        crear('div', { clase: 'doc-item' }, [crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: c.titulo }), meta]), botones])
+        crear('div', { clase: 'doc-item' }, [crear('div', {}, [crear('div', { clase: 'doc-titulo', texto: c.titulo }), c.interprete ? crear('div', { clase: 'interprete', texto: c.interprete }) : null, meta]), botones])
       ]));
     });
     if (filtradas.length > 150) cont.appendChild(crear('p', { clase: 'nota', texto: 'Se muestran las primeras 150. Afina la búsqueda.' }));
@@ -2270,9 +2274,9 @@
     const cont = $('rep-resultados');
     cont.textContent = '';
     if (t.length < 2) return;
-    bib.canciones.filter(function (c) { return sinTildes(c.titulo).indexOf(t) >= 0; }).slice(0, 8).forEach(function (c) {
+    bib.canciones.filter(function (c) { return sinTildes(c.titulo + ' ' + (c.interprete || '')).indexOf(t) >= 0; }).slice(0, 8).forEach(function (c) {
       cont.appendChild(crear('div', { clase: 'acciones', style: 'justify-content:space-between;align-items:center' }, [
-        crear('span', { texto: c.titulo + (c.charts.length ? ' (' + c.charts.map(function (x) { return x.tono; }).filter(Boolean).join(', ') + ')' : '') }),
+        crear('span', { texto: c.titulo + (c.interprete ? ' — ' + c.interprete : '') + (c.charts.length ? ' (' + c.charts.map(function (x) { return x.tono; }).filter(Boolean).join(', ') + ')' : '') }),
         crear('button', { type: 'button', texto: 'Añadir', onclick: function () { agregarCancion(c, false); $('rep-buscar').value = ''; cont.textContent = ''; } })
       ]));
     });
