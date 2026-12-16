@@ -395,6 +395,28 @@
   .etiqueta.pendiente { color: #fff; background: #c0392b; border-color: #c0392b; font-weight: 700; }
   .etiqueta.resuelta { color: #fff; background: #1d7a46; border-color: #1d7a46; font-weight: 700; }
   /* Fase 16 · Solicitudes */
+  /* Fase 20: cuadrante y checklists */
+  .cua-tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; display: grid; gap: 8px; }
+  .cua-tarjeta.mia { border-color: var(--primario); }
+  .cua-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cua-cab strong { font-size: 1rem; }
+  .cua-puestos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; }
+  .cua-puesto { background: var(--campo); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+  .cua-puesto small { display: block; color: var(--suave); text-transform: uppercase; font-size: .68rem; letter-spacing: .06em; }
+  .cua-puesto div { overflow-wrap: anywhere; }
+  .cua-puesto .vacio { color: var(--suave); }
+  .chk-chip { cursor: pointer; }
+  .chk-chip[aria-pressed="true"] { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+  .chk-momento { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 14px 0 6px; }
+  .chk-item { display: flex; gap: 10px; align-items: flex-start; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; cursor: pointer; }
+  .chk-item input { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 1px; }
+  .chk-item.hecho { opacity: .75; }
+  .chk-item.hecho .txt { text-decoration: line-through; }
+  .chk-item small { display: block; color: var(--suave); }
+  .chk-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 8px 10px; margin-bottom: 6px; }
+  .chk-edit .fila2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 6px; grid-column: 1 / -1; }
+  .chk-edit input, .chk-edit select { width: 100%; min-width: 0; box-sizing: border-box; }
+  .chk-edit button { width: auto; padding: 4px 9px; min-height: 0; }
   /* Fase 19: canales de sonido */
   .sn-seccion { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 16px 0 6px; }
   .sn-canal { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 8px 10px; margin-bottom: 6px; display: grid; gap: 6px; }
@@ -813,6 +835,40 @@
       </div>
     </dialog>
 
+    <!-- Cuadrante del equipo (Fase 20) -->
+    <section id="vista-cuadrante" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Cuadrante del equipo</h2><div class="nota" style="margin:2px 0 0">Quién cubre cada puesto cada domingo</div></div>
+        <div id="cua-especial" class="pub-acc" hidden><input id="cua-fecha-esp" type="date" aria-label="Fecha de culto especial"><button id="cua-esp-boton" type="button">+ Culto especial</button></div>
+      </div>
+      <div id="cua-lista" aria-live="polite"></div>
+    </section>
+
+    <dialog id="cua-dialogo" class="ped-dialogo">
+      <button id="cua-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
+      <h2 id="cua-titulo">Equipo</h2>
+      <div class="formulario-doc">
+        <div class="nota">Escribe o elige el nombre. Hasta 3 personas por puesto. Solo nombres, sin otros datos.</div>
+        <div id="cua-campos"></div>
+        <datalist id="cua-personas"></datalist>
+        <button id="cua-guardar" class="primario grande" type="button">GUARDAR</button>
+        <div id="cua-msg" class="nota" role="status"></div>
+      </div>
+    </dialog>
+
+    <!-- Checklists del domingo (Fase 20) -->
+    <section id="vista-checklist" class="vista" hidden>
+      <div class="ped-barra">
+        <div><h2 style="margin:0">Checklist del domingo</h2><div class="nota" style="margin:2px 0 0">Marca lo que vas haciendo; todos lo ven</div></div>
+        <button id="chk-editar" type="button" hidden>Editar lista</button>
+      </div>
+      <div class="oc-campos">
+        <label>Fecha del culto<input id="chk-fecha" type="date"></label>
+      </div>
+      <div id="chk-chips" class="pub-pills" style="margin-bottom:8px"></div>
+      <div id="chk-cuerpo" aria-live="polite"></div>
+    </section>
+
     <!-- Canales de sonido (Fase 19) -->
     <section id="vista-sonido" class="vista" hidden>
       <div id="sn-lista-vista">
@@ -1127,7 +1183,7 @@
 
   const ICONOS = {
     inicio: ['🏠', 'Inicio'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
-    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'],
+    'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publicar'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos']
   };
 
@@ -1171,6 +1227,8 @@
     'modulo:com_publicaciones': 'Qué se publica, dónde y para cuándo',
     'modulo:com_recursos': 'Logos, fondos, carteles y vídeos listos para usar',
     'modulo:com_sonido': 'Plantillas de canales de la consola X32',
+    'modulo:com_cuadrante': 'Quién cubre cada puesto cada domingo',
+    'modulo:com_checklists': 'Lista de comprobación antes, durante y después del culto',
     preparacion: 'Estado del material para el domingo',
     historial: 'Actividad reciente del sistema',
     admins: 'Usuarios con acceso autorizado',
@@ -1237,6 +1295,8 @@
       else if (id === 'com_publicaciones') { $('vista-publicaciones').hidden = false; cargarPublicaciones(); }
       else if (id === 'com_recursos') { $('vista-recursos').hidden = false; cargarRecursos(); }
       else if (id === 'com_sonido') { $('vista-sonido').hidden = false; cargarSonido(); }
+      else if (id === 'com_cuadrante') { $('vista-cuadrante').hidden = false; cargarCuadrante(); }
+      else if (id === 'com_checklists') { $('vista-checklist').hidden = false; ck.editando = false; cargarChecklist(''); }
       else { pintarModulo(id); $('vista-modulo').hidden = false; }
     }
   }
@@ -2470,6 +2530,160 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || '');
     if (!m) return '';
     return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  }
+
+  // ---------- Fase 20: Cuadrante y Checklists ----------
+  const cq = { datos: null, fecha: null, iniciado: false };
+  const ck = { datos: null, puesto: null, editando: false, items: [], iniciado: false };
+
+  function iniciarCuadrante() {
+    if (cq.iniciado) return; cq.iniciado = true;
+    $('cua-cerrar').addEventListener('click', function () { $('cua-dialogo').close(); });
+    $('cua-guardar').addEventListener('click', guardarCuadrante);
+    $('cua-esp-boton').addEventListener('click', function () { const f = $('cua-fecha-esp').value; if (!f) { mensajeApp('Elige la fecha del culto especial.', 'error'); return; } abrirCuadrante(f); });
+  }
+
+  async function cargarCuadrante() {
+    iniciarCuadrante();
+    $('cua-lista').textContent = 'Cargando…';
+    try { await apiRapida('cuadrante_listar', {}, 'cuadrante', function (d) { cq.datos = d; $('cua-especial').hidden = !d.puede_editar; pintarCuadrante(); }); }
+    catch (err) { $('cua-lista').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el cuadrante.', 'error'); }
+  }
+
+  function pintarCuadrante() {
+    const d = cq.datos, cont = $('cua-lista'); cont.textContent = '';
+    d.fechas.forEach(function (f) {
+      const mia = d.puestos.some(function (p) { return f.puestos[p.id].some(function (x) { return x.es_mia; }); });
+      const cab = crear('div', { clase: 'cua-cab' }, [crear('strong', { texto: fechaLarga(f.fecha) }),
+        crear('span', { clase: 'pub-acc' }, [mia ? crear('span', { clase: 'pill mia', texto: 'Te toca' }) : null,
+          d.puede_editar ? crear('button', { type: 'button', texto: 'Editar', onclick: function () { abrirCuadrante(f.fecha); } }) : null])]);
+      const puestos = crear('div', { clase: 'cua-puestos' }, d.puestos.map(function (p) {
+        const gente = f.puestos[p.id];
+        return crear('div', { clase: 'cua-puesto' }, [crear('small', { texto: p.nombre })].concat(gente.length
+          ? gente.map(function (x) { return crear('div', { texto: x.persona + (x.es_mia ? ' (tú)' : ''), style: x.es_mia ? 'font-weight:700' : '' }); })
+          : [crear('div', { clase: 'vacio', texto: '—' })]));
+      }));
+      cont.appendChild(crear('div', { clase: 'cua-tarjeta' + (mia ? ' mia' : '') }, [cab, puestos]));
+    });
+  }
+
+  function abrirCuadrante(fecha) {
+    cq.fecha = fecha;
+    const d = cq.datos, previo = (d.fechas.filter(function (x) { return x.fecha === fecha; })[0] || { puestos: {} }).puestos;
+    $('cua-titulo').textContent = fechaLarga(fecha);
+    const dl = $('cua-personas'); dl.textContent = '';
+    d.personas.forEach(function (n) { dl.appendChild(crear('option', { value: n })); });
+    const cont = $('cua-campos'); cont.textContent = '';
+    d.puestos.forEach(function (p) {
+      const nombres = (previo[p.id] || []).map(function (x) { return x.persona; });
+      const filas = [0, 1, 2].map(function (i) { const inp = crear('input', { type: 'text', maxlength: '60', list: 'cua-personas', 'data-puesto': p.id, placeholder: i === 0 ? 'Nombre' : 'Otra persona (opcional)', 'aria-label': p.nombre + ' ' + (i + 1) }); inp.value = nombres[i] || ''; return inp; });
+      cont.appendChild(crear('div', { style: 'margin-bottom:10px' }, [crear('strong', { texto: p.nombre })].concat(filas)));
+    });
+    $('cua-msg').textContent = '';
+    $('cua-dialogo').showModal();
+  }
+
+  async function guardarCuadrante() {
+    const asignaciones = {};
+    document.querySelectorAll('#cua-campos input').forEach(function (i) { const v = i.value.trim(); (asignaciones[i.getAttribute('data-puesto')] = asignaciones[i.getAttribute('data-puesto')] || []); if (v) asignaciones[i.getAttribute('data-puesto')].push(v); });
+    $('cua-guardar').disabled = true; $('cua-msg').textContent = 'Guardando…';
+    try {
+      const r = await api('cuadrante_guardar', { fecha: cq.fecha, asignaciones: asignaciones });
+      $('cua-dialogo').close(); mensajeApp('Cuadrante guardado' + (r.avisados ? ' · ' + r.avisados + ' persona(s) avisada(s).' : '.'), 'ok'); cargarCuadrante();
+    } catch (err) { $('cua-msg').textContent = err.mensaje || 'No se pudo guardar.'; }
+    finally { $('cua-guardar').disabled = false; }
+  }
+
+  // --- Checklists ---
+  function iniciarChecklist() {
+    if (ck.iniciado) return; ck.iniciado = true;
+    $('chk-fecha').addEventListener('change', function () { cargarChecklist($('chk-fecha').value); });
+    $('chk-editar').addEventListener('click', function () {
+      ck.editando = !ck.editando;
+      if (ck.editando) ck.items = ck.datos.items.map(function (i) { return { item_id: i.item_id, puesto: i.puesto, momento: i.momento, texto: i.texto }; });
+      pintarChecklist();
+    });
+  }
+
+  async function cargarChecklist(fecha) {
+    iniciarChecklist();
+    $('chk-cuerpo').textContent = 'Cargando…';
+    try {
+      ck.datos = await api('checklist_listar', fecha ? { fecha: fecha } : {});
+      $('chk-fecha').value = ck.datos.fecha; $('chk-editar').hidden = !ck.datos.puede_editar;
+      if (!ck.puesto) ck.puesto = ck.datos.mi_puesto || ck.datos.puestos[0].id;
+      pintarChecklist();
+    } catch (err) { $('chk-cuerpo').textContent = ''; mensajeApp(err.mensaje || 'No se pudo cargar el checklist.', 'error'); }
+  }
+
+  function pintarChecklist() {
+    const d = ck.datos, cont = $('chk-cuerpo'), chips = $('chk-chips'); cont.textContent = ''; chips.textContent = '';
+    $('chk-editar').textContent = ck.editando ? 'Terminar edición' : 'Editar lista';
+    if (ck.editando) { $('chk-chips').hidden = true; pintarEditorChecklist(cont); return; }
+    $('chk-chips').hidden = false;
+    d.puestos.forEach(function (p) {
+      const todos = d.items.filter(function (i) { return i.puesto === p.id; }), hechos = todos.filter(function (i) { return i.hecho; }).length;
+      const b = crear('button', { type: 'button', clase: 'pill chk-chip', 'aria-pressed': String(p.id === ck.puesto), texto: p.nombre + (todos.length ? ' ' + hechos + '/' + todos.length : ''),
+        onclick: function () { ck.puesto = p.id; pintarChecklist(); } });
+      chips.appendChild(b);
+    });
+    const lista = d.items.filter(function (i) { return i.puesto === ck.puesto; });
+    if (!d.items.length) {
+      cont.appendChild(crear('div', { clase: 'nota', texto: d.puede_editar ? 'Todavía no hay lista. Carga el ejemplo o créala con «Editar lista».' : 'Todavía no hay lista de tareas.' }));
+      if (d.puede_editar) cont.appendChild(crear('button', { type: 'button', clase: 'primario', texto: 'Cargar lista de ejemplo', onclick: cargarEjemploChecklist }));
+      return;
+    }
+    if (!lista.length) { cont.appendChild(crear('div', { clase: 'nota', texto: 'Este puesto no tiene tareas.' })); return; }
+    d.momentos.forEach(function (m) {
+      const del = lista.filter(function (i) { return i.momento === m.id; });
+      if (!del.length) return;
+      cont.appendChild(crear('div', { clase: 'chk-momento', texto: m.nombre }));
+      del.forEach(function (i) { cont.appendChild(filaChecklist(i)); });
+    });
+  }
+
+  function filaChecklist(i) {
+    const caja = crear('input', { type: 'checkbox', 'aria-label': i.texto }); caja.checked = i.hecho; caja.disabled = !ck.datos.puede_marcar;
+    const info = crear('small', { texto: i.hecho ? '✓ ' + i.hecho_por + (i.hora ? ' · ' + i.hora : '') : '' });
+    const fila = crear('label', { clase: 'chk-item' + (i.hecho ? ' hecho' : '') }, [caja, crear('span', {}, [crear('span', { clase: 'txt', texto: i.texto }), info])]);
+    caja.addEventListener('change', async function () {
+      const nuevo = caja.checked; caja.disabled = true;
+      try {
+        const r = await api('checklist_marcar', { fecha: ck.datos.fecha, item_id: i.item_id, hecho: nuevo });
+        i.hecho = nuevo; i.hecho_por = r.hecho_por; i.hora = r.hora; pintarChecklist();
+      } catch (err) { caja.checked = !nuevo; caja.disabled = false; mensajeApp(err.mensaje || 'No se pudo marcar.', 'error'); }
+    });
+    return fila;
+  }
+
+  async function cargarEjemploChecklist() {
+    try { await api('checklist_cargar_ejemplo', {}); mensajeApp('Lista de ejemplo cargada. Edítala a tu gusto.', 'ok'); cargarChecklist($('chk-fecha').value); }
+    catch (err) { mensajeApp(err.mensaje || 'No se pudo cargar el ejemplo.', 'error'); }
+  }
+
+  function pintarEditorChecklist(cont) {
+    const d = ck.datos;
+    cont.appendChild(crear('div', { clase: 'nota', texto: 'Edita las tareas de todos los puestos. El orden de la lista es el orden en pantalla. Quitar una tarea no borra lo ya marcado en domingos pasados.' }));
+    ck.items.forEach(function (it, idx) {
+      const t = crear('input', { type: 'text', maxlength: '160', 'aria-label': 'Tarea' }); t.value = it.texto; t.addEventListener('input', function () { it.texto = t.value; });
+      const sp = crear('select', { 'aria-label': 'Puesto' }, d.puestos.map(function (p) { return crear('option', { value: p.id, texto: p.nombre }); })); sp.value = it.puesto; sp.addEventListener('change', function () { it.puesto = sp.value; });
+      const sm = crear('select', { 'aria-label': 'Momento' }, d.momentos.map(function (m) { return crear('option', { value: m.id, texto: m.nombre }); })); sm.value = it.momento; sm.addEventListener('change', function () { it.momento = sm.value; });
+      const mover = function (delta) { const j = idx + delta; if (j < 0 || j >= ck.items.length) return; const x = ck.items[idx]; ck.items[idx] = ck.items[j]; ck.items[j] = x; pintarChecklist(); };
+      cont.appendChild(crear('div', { clase: 'chk-edit' }, [t,
+        crear('span', { clase: 'oc-botones' }, [crear('button', { type: 'button', texto: '▲', 'aria-label': 'Subir', onclick: function () { mover(-1); } }), crear('button', { type: 'button', texto: '▼', 'aria-label': 'Bajar', onclick: function () { mover(1); } }),
+          crear('button', { type: 'button', texto: '✕', 'aria-label': 'Quitar tarea', onclick: function () { ck.items.splice(idx, 1); pintarChecklist(); } })]),
+        crear('div', { clase: 'fila2' }, [sp, sm])]));
+    });
+    cont.appendChild(crear('div', { clase: 'oc-pie' }, [
+      crear('button', { type: 'button', texto: '+ Añadir tarea', onclick: function () { if (ck.items.length >= 150) return; ck.items.push({ item_id: '', puesto: ck.puesto || d.puestos[0].id, momento: 'antes', texto: '' }); pintarChecklist(); } }),
+      crear('button', { type: 'button', clase: 'primario', texto: 'Guardar lista', onclick: guardarListaChecklist })]));
+  }
+
+  async function guardarListaChecklist() {
+    try {
+      await api('checklist_plantilla_guardar', { items: ck.items });
+      ck.editando = false; mensajeApp('Lista guardada.', 'ok'); cargarChecklist($('chk-fecha').value);
+    } catch (err) { mensajeApp(err.mensaje || 'No se pudo guardar la lista.', 'error'); }
   }
 
   // ---------- Fase 19: Canales de sonido ----------
