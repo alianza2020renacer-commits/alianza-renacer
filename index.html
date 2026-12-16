@@ -842,6 +842,7 @@
     <dialog id="pub-dialogo" class="ped-dialogo">
       <button id="pub-cerrar" class="ped-cierre" type="button" aria-label="Cerrar">✕</button>
       <h2 id="pub-titulo-dialogo">Publicación</h2>
+      <div id="pub-origen" class="nota" hidden></div>
       <div class="formulario-doc">
         <label>¿Qué se publica?<input id="pub-titulo" type="text" maxlength="120" placeholder="Ej.: Cartel del campamento de jóvenes"></label>
         <label>Canal<select id="pub-canal"></select></label>
@@ -2808,7 +2809,8 @@
       'La etiqueta roja indica que la fecha de entrega del diseño ya pasó.',
       'Aprobación del pastor: quien lleva la publicación escribe el guion o idea y pulsa «Enviar el guion al pastor». El pastor lo aprueba o pide cambios (con comentario). Hasta que no se aprueba, no se puede pasar a «diseño».',
       'Cuando el trabajo está hecho se pega el enlace del resultado y se pulsa «Enviar el resultado al pastor». Hasta que lo aprueba no se puede pasar a «listo» ni «publicado».',
-      'El pastor ve el aviso «Pendientes de mi aprobación» y puede filtrar solo esas publicaciones.'] },
+      'El pastor ve el aviso «Pendientes de mi aprobación» y puede filtrar solo esas publicaciones.',
+      'Si la publicación viene de una solicitud (botón «Añadir al calendario» dentro de la solicitud), las dos quedan unidas: la solicitud avanza sola y se cierra cuando el pastor aprueba el resultado.'] },
     { id: 'com_recursos', vista: 'modulo:com_recursos', modulo: 'com_recursos', ic: '🗂️', t: 'Banco de recursos', q: 'Logos, fondos, carteles y vídeos listos para usar.', p: [
       'Busca por nombre o categoría y pulsa para abrir. Los archivos se abren desde la web, no desde Drive.',
       'Con permiso puedes subir PDF, PNG o JPG (máx. 15 MB) o añadir un enlace de Drive, YouTube, Vimeo, Canva…'] },
@@ -3475,6 +3477,7 @@
       if (p.vencida) pills.push(crear('span', { clase: 'pill vencida', texto: 'Entrega vencida' }));
       if (p.requiere_aprobacion) pills.push(crear('span', { clase: 'pill pa-' + p.aprob_etapa, texto: p.puede_decidir ? '⏳ Pendiente de tu decisión' : p.aprob_etapa_nombre }));
       if (p.es_mia) pills.push(crear('span', { clase: 'pill mia', texto: 'Mía' }));
+      if (p.solicitud) pills.push(crear('span', { clase: 'pill', texto: '📨 Solicitud: ' + p.solicitud.titulo }));
       const meta = [];
       if (p.fecha_entrega) meta.push('Entrega del diseño: ' + fechaCorta18(p.fecha_entrega));
       meta.push(p.responsable ? 'Responsable: ' + p.responsable : 'Sin responsable');
@@ -3512,6 +3515,8 @@
     document.querySelectorAll('#pub-dialogo input, #pub-dialogo select, #pub-dialogo textarea').forEach(function (e) { e.disabled = soloLeer; });
     $('pub-guardar').hidden = soloLeer; $('pub-eliminar').hidden = !(p && d.puede_eliminar);
     $('pub-estado-msg').textContent = '';
+    $('pub-origen').hidden = !(p && p.solicitud);
+    if (p && p.solicitud) $('pub-origen').textContent = '📨 Viene de la solicitud «' + p.solicitud.titulo + '»' + (p.solicitud.ministerio ? ' (' + p.solicitud.ministerio + ')' : '') + '.';
     // Aprobación del pastor
     const ap = d.aprobacion || { es_decisor: false };
     $('pub-guion').value = p ? (p.guion || '') : '';
@@ -4005,6 +4010,7 @@
         if (p.vencida) pills.push(crear('span', { clase: 'pill vencida', texto: 'Vencida' }));
         else if (p.fecha_limite) pills.push(crear('span', { clase: 'pill', texto: 'Para el ' + fechaCorta(p.fecha_limite) }));
         if (p.n_adjuntos) pills.push(crear('span', { clase: 'pill', texto: '📎 ' + p.n_adjuntos }));
+        if (p.calendario) pills.push(crear('span', { clase: 'pill', texto: '📅 ' + p.calendario.estado_nombre }));
         if (p.es_mio && d.ve_todo) pills.push(crear('span', { clase: 'pill mia', texto: 'Mía' }));
         col.appendChild(crear('button', { type: 'button', clase: 'pedido', onclick: function () { abrirPedido(p.pedido_id); } }, [
           crear('b', { texto: p.titulo }),
@@ -4178,6 +4184,30 @@
 
     const aviso = crear('div', { id: 'ped-aviso', clase: 'nota', role: 'status' });
     c.appendChild(bloqueMaterial(p));
+
+    // Calendario de publicaciones
+    if (p.calendario) {
+      const k = p.calendario;
+      c.appendChild(crear('div', { clase: 'ped-bloque' }, [
+        crear('h4', { texto: '📅 En el calendario de publicaciones' }),
+        crear('div', { texto: k.canal_nombre + ' · ' + fechaLarga(k.fecha_publicacion) }),
+        crear('div', { texto: 'Estado: ' + k.estado_nombre + ' · Aprobación: ' + k.aprobacion }),
+        crear('div', { clase: 'nota', texto: 'Esta solicitud avanza sola según lo que pase en la publicación.' }),
+        crear('button', { type: 'button', texto: 'Abrir calendario', onclick: function () { $('ped-detalle').close(); irA('modulo:com_publicaciones'); } })
+      ]));
+    } else if (p.puede_calendario) {
+      const selC = crear('select', { 'aria-label': 'Canal' }, (p.canales_calendario || []).map(function (x) { return crear('option', { value: x.id, texto: x.nombre }); }));
+      const fechaC = crear('input', { type: 'date', value: p.fecha_evento || p.fecha_limite || '', 'aria-label': 'Fecha de publicación' });
+      c.appendChild(crear('div', { clase: 'ped-bloque' }, [
+        crear('h4', { texto: '📅 Pasar al calendario de publicaciones' }),
+        crear('div', { clase: 'nota', texto: 'Se crea la publicación con los datos de esta solicitud. El pastor aprobará el guion y el resultado.' }),
+        selC, fechaC,
+        crear('button', { type: 'button', clase: 'primario', texto: 'Añadir al calendario', onclick: function () {
+          if (!fechaC.value) { $('ped-aviso').textContent = 'Elige la fecha de publicación.'; return; }
+          accionPedido('pedidos_a_calendario', { pedido_id: p.pedido_id, canal: selC.value, fecha_publicacion: fechaC.value }, 'Añadida al calendario de publicaciones.');
+        } })
+      ]));
+    }
 
     // Aprobación pastoral
     if (p.puede_decidir) {
