@@ -438,6 +438,10 @@
   .oc-campos label.check { display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--texto); font-size: 1rem; }
   .oc-campos label.check input { width: auto; }
   .pub-mes { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 16px 0 6px; }
+  .boton-enlace { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid var(--borde); border-radius: 999px; text-decoration: none; color: var(--texto); font-weight: 600; background: var(--tarjeta); }
+  #vista-asistente select, #vista-asistente textarea { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; }
+  #vista-asistente .tarjeta, #vista-asistente .oc-campos > * { min-width: 0; max-width: 100%; }
+  #vista-asistente .oc-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
   .cal-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .cal-nav strong { min-width: 9.5em; text-align: center; text-transform: capitalize; }
   .cal-leyenda { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
@@ -732,6 +736,34 @@
     </section>
 
     <!-- Biblioteca de canciones -->
+    <!-- Asistente de redacción (Fase 32) -->
+    <section id="vista-asistente" class="vista" hidden>
+      <div class="ped-barra"><div><h2 style="margin:0">✨ Asistente de redacción</h2><div class="nota" style="margin:2px 0 0">Prepara el texto para pedírselo a una IA gratuita. Cuesta 0 y no se envía nada desde aquí.</div></div></div>
+      <div class="pa-aviso">🔒 No escribas nombres de menores, teléfonos, direcciones ni datos personales. Las versiones gratuitas de estas IAs pueden usar lo que escribes para mejorar sus productos.</div>
+      <div class="tarjeta" style="display:grid;gap:10px">
+        <label>¿Qué necesitas?<select id="as-tarea"></select></label>
+        <label id="as-pub-label" hidden>Usar los datos de una publicación (opcional)<select id="as-pub"></select></label>
+        <label>Tema o idea<textarea id="as-tema" rows="3" maxlength="800" placeholder="Ej.: Vigilia de Navidad el 24 a las 19:30, invitar a toda la familia"></textarea></label>
+        <div class="oc-campos">
+          <label>Tono<select id="as-tono"></select></label>
+          <label id="as-extra1-label">Duración / longitud<select id="as-largo"></select></label>
+        </div>
+        <label id="as-texto-label" hidden>Texto a revisar<textarea id="as-texto" rows="5" maxlength="3000" placeholder="Pega aquí el texto que quieres que revise"></textarea></label>
+        <button id="as-crear" class="primario grande" type="button">PREPARAR TEXTO PARA LA IA</button>
+        <div id="as-resultado" hidden>
+          <label>Texto preparado (cópialo y pégalo en la IA)<textarea id="as-prompt" rows="9" readonly></textarea></label>
+          <div class="acciones">
+            <button id="as-copiar" class="primario" type="button">Copiar</button>
+            <a class="boton-enlace" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Abrir Claude</a>
+            <a class="boton-enlace" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Abrir Gemini</a>
+            <a class="boton-enlace" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Abrir ChatGPT</a>
+          </div>
+          <div id="as-msg" class="nota" role="status"></div>
+          <div class="nota">Cuando la IA responda, copia el resultado y pégalo en el guion o las notas de la publicación. Revísalo siempre antes de usarlo.</div>
+        </div>
+      </div>
+    </section>
+
     <section id="vista-biblioteca" class="vista" hidden>
       <div class="tarjeta">
         <h2>Biblioteca de canciones</h2>
@@ -1232,7 +1264,7 @@
   const $ = (id) => document.getElementById(id);
   const CLAVE_TOKEN = 'ar_token';
   const ACCIONES = ['ver', 'crear', 'modificar', 'sustituir', 'eliminar'];
-  function accionesDe(mod) { return mod.modulo_id === 'biblioteca' ? ['ver'] : ACCIONES; }
+  function accionesDe(mod) { return (mod.modulo_id === 'biblioteca' || mod.modulo_id === 'asistente') ? ['ver'] : ACCIONES; }
   const ETIQUETA = { ver: 'Ver', crear: 'Crear', modificar: 'Modificar', sustituir: 'Sustituir', eliminar: 'Eliminar' };
   const estado = {
     token: null, usuario: null, roles: [],
@@ -1437,7 +1469,7 @@
   }
 
   const ICONOS = {
-    inicio: ['🏠', 'Inicio'], calendario: ['🗓️', 'Calendario'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
+    inicio: ['🏠', 'Inicio'], calendario: ['🗓️', 'Calendario'], asistente: ['✨', 'Asistente'], biblioteca: ['🎵', 'Canciones'], 'modulo:letras': ['📝', 'Letras'], 'modulo:charts': ['🎼', 'Charts'],
     'modulo:presencia': ['🎹', 'Presencia'], 'modulo:repertorios': ['📋', 'Repertorios'], 'modulo:comunicaciones': ['💬', 'Avisos'], 'modulo:com_solicitudes': ['📨', 'Solicitudes'], 'modulo:com_orden_culto': ['⛪', 'Culto'], 'modulo:com_publicaciones': ['📅', 'Publ. Com.'], 'modulo:com_recursos': ['🗂️', 'Recursos'], 'modulo:com_sonido': ['🎚️', 'Sonido'], 'modulo:com_cuadrante': ['👥', 'Equipo'], 'modulo:com_checklists': ['☑️', 'Checklist'], 'modulo:com_inventario': ['📦', 'Inventario'], 'modulo:com_eventos': ['🗓️', 'Ev. iglesia'], 'modulo:com_reuniones': ['🤝', 'Reuniones'], 'modulo:com_autorizaciones': ['📷', 'Imagen'],
     preparacion: ['✅', 'Domingo'], historial: ['🕘', 'Historial'], admins: ['👥', 'Admins'], permisos: ['🔐', 'Permisos'], ayuda: ['❓', 'Ayuda']
   };
@@ -1460,8 +1492,9 @@
     const hayCal = estado.modulos.some(function (m) { return ['com_eventos', 'com_publicaciones', 'com_solicitudes'].indexOf(m.modulo_id) >= 0; });
     if (hayCal) agregarPestana('calendario', 'Calendario');
     if (hayBib) agregarPestana('biblioteca', 'Biblioteca');
+    if (estado.modulos.some(function (m) { return m.modulo_id === 'asistente'; })) agregarPestana('asistente', 'Asistente');
     estado.modulos.forEach(function (m) {
-      if (m.modulo_id !== 'administracion' && m.modulo_id !== 'biblioteca') agregarPestana('modulo:' + m.modulo_id, m.nombre);
+      if (m.modulo_id !== 'administracion' && m.modulo_id !== 'biblioteca' && m.modulo_id !== 'asistente') agregarPestana('modulo:' + m.modulo_id, m.nombre);
     });
     if (estado.usuario.esAdminGeneral) {
       agregarPestana('preparacion', 'Preparación domingo');
@@ -1476,6 +1509,7 @@
   const DESCRIPCION = {
     ayuda: 'Cómo usar cada pantalla, paso a paso',
     calendario: 'Eventos, solicitudes y publicaciones en un solo calendario',
+    asistente: 'Prepara textos y guiones para pedírselos a una IA gratuita',
     biblioteca: 'Todas las canciones con su letra y su chart',
     'modulo:letras': 'Letras de cánticos e himnos',
     'modulo:charts': 'Charts musicales por tono',
@@ -1548,6 +1582,7 @@
     else if (vista === 'ayuda') { $('vista-ayuda').hidden = false; $('ay-buscar').value = ''; pintarAyuda(); }
     else if (vista === 'admins') { $('vista-admins').hidden = false; cargarAdmins(); }
     else if (vista === 'permisos') { $('vista-permisos').hidden = false; cargarPermisos(); }
+    else if (vista === 'asistente') { $('vista-asistente').hidden = false; iniciarAsistente(); }
     else if (vista === 'calendario') { $('vista-calendario').hidden = false; cargarCalendario(); }
     else if (vista === 'biblioteca') { $('vista-biblioteca').hidden = false; cargarBiblioteca(); }
     else if (vista === 'preparacion') { $('vista-preparacion').hidden = false; iniciarPrep(); }
@@ -2918,6 +2953,10 @@
       'Crea el orden desde una plantilla (normal, especial, en blanco) o copiando uno anterior.',
       'Añade bloques (bienvenida, alabanza, mensaje…) y ordénalos como será el culto.',
       '«Publicar» genera el PDF con el diseño de la iglesia; «Ver PDF» lo abre. Los PDF se borran solos a las 3 semanas, igual que los repertorios; el orden se conserva y puedes copiarlo.'] },
+    { id: 'asistente', vista: 'asistente', modulo: 'asistente', ic: '✨', t: 'Asistente de redacción', q: 'Textos y guiones con ayuda de una IA gratuita.', p: [
+      'Elige qué necesitas (guion de vídeo, anuncio, descripción para redes, ideas, revisión o invitación), cuenta el tema y pulsa «Preparar texto para la IA».',
+      'Copia el texto y ábrelo en Claude, Gemini o ChatGPT con tu cuenta gratuita. Pega la respuesta en el guion o las notas de la publicación.',
+      'No escribas datos personales ni nombres de menores. Revisa siempre lo que te devuelva la IA antes de usarlo.'] },
     { id: 'calendario', vista: 'calendario', alguno: ['com_eventos', 'com_publicaciones', 'com_solicitudes'], ic: '🗓️', t: 'Calendario', q: 'Todo lo que pasa en la iglesia y en Comunicación, en un solo calendario.', p: [
       'Azul: eventos de la iglesia, solicitudes de la congregación o ministerios y las publicaciones que salen de ellos. Naranja: trabajo propio de Comunicación (ajustes, archivos, material audiovisual).',
       'Usa las etiquetas de arriba para ocultar o mostrar cada color. En el móvil se ve como lista por días.',
@@ -3205,6 +3244,74 @@
 
   // --- Eventos de la iglesia ---
   const ev = { datos: null, edit: null, iniciado: false };
+
+  // ----- Asistente de redacción (Fase 32): prepara el texto; no se envía nada a ninguna IA -----
+  const AS_TAREAS = {
+    guion: { n: '🎬 Guion de vídeo', largo: ['15 segundos', '30 segundos', '1 minuto', '2 minutos'], et: 'Duración',
+      f: function (c) { return 'Escribe un guion para un vídeo de ' + c.largo + ' con escenas numeradas (imagen, texto en pantalla y voz en off) para este tema:'; } },
+    anuncio: { n: '📣 Anuncio para proyectar', largo: ['Muy corto (1 frase)', 'Corto (2-3 frases)', 'Medio (un párrafo)'], et: 'Longitud',
+      f: function (c) { return 'Redacta un anuncio para proyectar en pantalla durante el culto. Longitud: ' + c.largo + '. Tema:'; } },
+    redes: { n: '📱 Descripción para redes', largo: ['Instagram', 'Facebook', 'YouTube', 'WhatsApp / canal'], et: 'Red',
+      f: function (c) { return 'Escribe la descripción de una publicación para ' + c.largo + ', con una llamada a la acción y 3-5 hashtags adecuados. Tema:'; } },
+    ideas: { n: '💡 Ideas de publicaciones', largo: ['5 ideas', '10 ideas'], et: 'Cantidad',
+      f: function (c) { return 'Dame ' + c.largo + ' de publicaciones para redes sociales (formato, mensaje principal y texto breve) sobre este tema:'; } },
+    invitacion: { n: '✉️ Mensaje de invitación o agradecimiento', largo: ['Corto', 'Medio'], et: 'Longitud',
+      f: function (c) { return 'Redacta un mensaje ' + c.largo.toLowerCase() + ' de invitación o agradecimiento, listo para enviar por WhatsApp, sobre este tema:'; } },
+    revisar: { n: '✅ Revisar ortografía y estilo', largo: ['Solo corregir errores', 'Corregir y mejorar el estilo'], et: 'Qué hacer', texto: true,
+      f: function (c) { return 'Revisa el siguiente texto. ' + c.largo + '. Muéstrame el texto corregido y, al final, una lista breve de los cambios. Contexto:'; } }
+  };
+  const AS_TONOS = ['Cercano y cálido', 'Formal y respetuoso', 'Juvenil y dinámico', 'Inspirador y bíblico', 'Sencillo y claro'];
+  const as = { iniciado: false, pubs: [] };
+  function iniciarAsistente() {
+    if (!as.iniciado) {
+      as.iniciado = true;
+      Object.keys(AS_TAREAS).forEach(function (k) { $('as-tarea').appendChild(crear('option', { value: k, texto: AS_TAREAS[k].n })); });
+      AS_TONOS.forEach(function (t) { $('as-tono').appendChild(crear('option', { value: t, texto: t })); });
+      $('as-tarea').addEventListener('change', ajustarAsistente);
+      $('as-crear').addEventListener('click', prepararAsistente);
+      $('as-copiar').addEventListener('click', copiarAsistente);
+      $('as-pub').addEventListener('change', function () {
+        const p = as.pubs.filter(function (x) { return x.pub_id === $('as-pub').value; })[0];
+        if (!p) return;
+        $('as-tema').value = [p.titulo, p.canal_nombre ? 'Canal: ' + p.canal_nombre : '', p.fecha_publicacion ? 'Se publica el ' + fechaLarga(p.fecha_publicacion) : '', p.notas, p.guion].filter(Boolean).join('\n').substring(0, 800);
+      });
+    }
+    ajustarAsistente();
+    if (permisosModulo('com_publicaciones').ver && !as.cargado) {
+      as.cargado = true;
+      api('publicaciones_listar', {}).then(function (d) {
+        as.pubs = d.publicaciones.filter(function (p) { return p.estado !== 'publicado'; });
+        const sel = $('as-pub'); sel.textContent = ''; sel.appendChild(crear('option', { value: '', texto: 'Ninguna' }));
+        as.pubs.forEach(function (p) { sel.appendChild(crear('option', { value: p.pub_id, texto: p.titulo + ' · ' + fechaCorta18(p.fecha_publicacion) })); });
+        $('as-pub-label').hidden = !as.pubs.length;
+      }).catch(function () { as.cargado = false; });
+    }
+  }
+  function ajustarAsistente() {
+    const t = AS_TAREAS[$('as-tarea').value];
+    $('as-extra1-label').firstChild.textContent = t.et;
+    const sel = $('as-largo'); sel.textContent = '';
+    t.largo.forEach(function (x) { sel.appendChild(crear('option', { value: x, texto: x })); });
+    $('as-texto-label').hidden = !t.texto; $('as-resultado').hidden = true;
+  }
+  function prepararAsistente() {
+    const t = AS_TAREAS[$('as-tarea').value], tema = $('as-tema').value.trim(), texto = $('as-texto').value.trim();
+    if (!tema && !(t.texto && texto)) { $('as-tema').focus(); mensajeApp('Cuéntanos el tema o la idea.', 'error'); return; }
+    const partes = [
+      'Eres un colaborador del equipo de Comunicación de la Iglesia Alianza Renacer (Alianza Cristiana y Misionera, España). Escribe en español de España, con tono ' + $('as-tono').value.toLowerCase() + ', apto para toda la familia y fiel a los valores cristianos evangélicos. No inventes datos (fechas, lugares, nombres); si falta algo, indícalo entre corchetes.',
+      '',
+      t.f({ largo: $('as-largo').value }),
+      tema || '(sin más contexto)'
+    ];
+    if (t.texto) partes.push('', 'TEXTO A REVISAR:', texto);
+    $('as-prompt').value = partes.join('\n');
+    $('as-resultado').hidden = false; $('as-msg').textContent = '';
+  }
+  async function copiarAsistente() {
+    const ta = $('as-prompt');
+    try { await navigator.clipboard.writeText(ta.value); $('as-msg').textContent = '✔ Copiado. Ahora pégalo en la IA que prefieras.'; }
+    catch (e) { ta.select(); $('as-msg').textContent = 'Selecciona el texto y cópialo con Ctrl+C (o mantén pulsado en el móvil).'; }
+  }
 
   // ----- Calendario único (Fase 30) -----
   const cal = { mes: null, items: [], iniciado: false, lista: null, cong: true, com: true };
