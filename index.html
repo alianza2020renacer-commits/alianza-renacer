@@ -4292,6 +4292,10 @@
     const d = oc.det;
     ocCalcularHoras(d);
     document.querySelectorAll('#oc-bloques .oc-hora').forEach(function (e, i) { if (d.bloques[i]) e.textContent = d.bloques[i].hora || '—'; });
+    document.querySelectorAll('#oc-bloques .oc-fin').forEach(function (e, i) {
+      const b = d.bloques[i], ini = b ? ocMin(b.hora) : null;
+      e.textContent = ini === null ? 'Pon la hora de inicio arriba y las horas se calculan solas.' : 'Empieza a las ' + ocHoraTxt(ini) + (Number(b.minutos) ? ' · termina a las ' + ocHoraTxt(ini + Number(b.minutos)) + ' (la siguiente actividad empieza ahí)' : '');
+    });
     const t = $('oc-total');
     if (t) {
       const u = d.bloques[d.bloques.length - 1];
@@ -4322,13 +4326,14 @@
       tarjeta.appendChild(crear('div', { clase: 'oc-fila' }, [
         ocCampo(b.tipo === 'alabanza' ? 'Dirige' : 'Responsable', ocInput(b.responsable, 'text', 120, function (v) { b.responsable = v; })),
         ocCampo('Minutos', ocInput(String(b.minutos), 'number', 3, function (v) { b.minutos = Number(v) || 0; ocRecalcular(); }, { min: '0', max: '240', inputmode: 'numeric' })),
-        ocCampo('Hora fija (opcional)', ocInput(b.hora_fija, 'time', 5, function (v) { b.hora_fija = v; ocRecalcular(); })),
+        ocCampo('Forzar hora (solo si cambia)', ocInput(b.hora_fija, 'time', 5, function (v) { b.hora_fija = v; ocRecalcular(); }, { title: 'Déjalo vacío para que la hora se calcule sola con la actividad anterior' })),
         (function () {
           const c = crear('input', { type: 'checkbox' }); c.checked = !!b.destacar;
           c.addEventListener('change', function () { b.destacar = c.checked; tarjeta.classList.toggle('destacado', c.checked); ocMarcar(); });
           return crear('label', { clase: 'check' }, [c, crear('span', { texto: 'Resaltar' })]);
         })()
       ]));
+      tarjeta.appendChild(crear('div', { clase: 'oc-fin nota' }));
       if (b.tipo === 'predicacion') tarjeta.appendChild(ocCampo('Tema', ocInput(b.subtitulo, 'text', 200, function (v) { b.subtitulo = v; })));
       if (b.tipo === 'alabanza') {
         b.canciones.forEach(function (c, k) {
