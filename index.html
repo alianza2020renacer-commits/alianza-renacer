@@ -4458,7 +4458,7 @@
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const archivo = new File([bytes], r.nombre || 'Orden del culto.pdf', { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-        try { await navigator.share({ files: [archivo], title: 'Orden del culto' }); }
+        try { await navigator.share({ files: [archivo] }); }
         catch (e) { if (e && e.name !== 'AbortError') mensajeApp('No se pudo compartir.', 'error'); }
       } else {
         mensajeApp('Este navegador no permite compartir archivos directamente. Usa «Enviar por correo» (si puedes) o «Ver PDF».', 'error');
